@@ -100,13 +100,13 @@ else
   : > "$deps/.ready"
   while read -r name digest url; do
     archive="$deps/cache/$name.tar.gz"
-    if [[ ! -f "$archive" ]]; then
+    if [[ ! -f "$archive" || $(cmake -E sha256sum "$archive" | cut -d' ' -f1) != "$digest" ]]; then
       curl -fLsS --retry 3 "$url" -o "$archive.part"
+      if [[ $(cmake -E sha256sum "$archive.part" | cut -d' ' -f1) != "$digest" ]]; then
+        echo "Checksum mismatch for $url" >&2
+        exit 1
+      fi
       mv "$archive.part" "$archive"
-    fi
-    if [[ $(cmake -E sha256sum "$archive" | cut -d' ' -f1) != "$digest" ]]; then
-      echo "Checksum mismatch. Remove $archive and retry." >&2
-      exit 1
     fi
     src="$deps/src/$name"
     if [[ ! -f "$src/.digest" || $(cat "$src/.digest") != "$digest" ]]; then
