@@ -1,0 +1,24 @@
+#include <charconv>
+#include <cstdint>
+#include <initializer_list>
+#include <string_view>
+
+#include "suite.hh"
+
+namespace hosq_bench {
+@declarations@
+std::uint32_t heap_seed;
+bool reuse_output;
+}
+
+int main(int argc, char** argv) {
+  using namespace hosq_bench;
+  reuse_output = argc == 3 && std::string_view(argv[2]) == "--reuse-output";
+  if (argc != 2 && !reuse_output) return 1;
+  std::string_view arg(argv[1]);
+  auto end = arg.data() + arg.size();
+  auto parsed = std::from_chars(arg.data(), end, heap_seed);
+  if (parsed.ec != std::errc{} || parsed.ptr != end) return 1;
+  for (auto run : {
+@entries@  }) run({true, heap_seed});
+}

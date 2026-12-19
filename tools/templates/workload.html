@@ -1,4 +1,4 @@
-<nav class="case-links" aria-label="Benchmark navigation"><a href="index.html?op=${op}#formats">All results</a><a href="${case}-${peer}.html">${peer_title} this profile</a></nav>
+<nav class="case-links" aria-label="Benchmark navigation"><a href="index.html?op=${op}#formats">All results</a><a href="${case}-${peer}.html">${peer_title} this profile</a>${heap_link}</nav>
 <h1>${heading} · ${case}</h1>
 <p class="lead">${description}</p><p class="conditions">${conditions}</p>
 <h2 id="measurements">Median ${op} time</h2>
@@ -10,7 +10,7 @@
 <p><a href="data/${basename}.csv" download>Download ${op} times (CSV)</a> · <a href="${REPO}/blob/main/${source_path}">Input profile source</a></p>
 <p>${note}</p>
 ${case_notes}
-<h2 id="comparison">${heading} time by format</h2>
+${heap_table}<h2 id="comparison">${heading} time by format</h2>
 <figure class="chart"><figcaption>Median CPU time in µs per document · log scale · faster to the left</figcaption>
 ${chart}</figure>
 <h2 id="distribution">Variation across inputs</h2>

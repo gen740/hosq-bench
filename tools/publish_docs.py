@@ -17,6 +17,8 @@ from pathlib import Path
 from string import Template
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "studies"))
+import heap_report
+import paired_report
 from json_dom.irregular_tree import tree
 from report import (DOM_PEERS, DOM_TRUSTED, JSON_DOCUMENTS, REFERENCES, UNITS,
                     include_column, labels_for, supported)
@@ -453,7 +455,7 @@ def json_dom_peers(report, seeds, reps, site):
     return times, table
 
 
-def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_table, *, linux=False):
+def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_table, *, heap=(), paired="", compile_table="", linux=False):
     times = {}
     for r in rows:
         if r["median_cpu_us"] != "N/A":
@@ -479,6 +481,14 @@ def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_ta
         matrix=matrix,
         columns='<th scope="col">Read</th><th scope="col">Write</th>' * 3,
         summary=overview(times, peers),
+        heap_link='<a href="#heap">Heap allocations</a>' if heap else '',
+        heap_table=heap_report.table(heap, FORMATS),
+        paired_link='<a href="#revision">Before &amp; after</a>' if paired else '',
+        paired_link_compile='<a href="#compile">Compile time</a>' if compile_table else '',
+        paired=paired,
+        compile_table=compile_table,
+        heap_commands=('\n<span class="fn">cmake</span> --build build/bench --target heap'
+                       '\n<span class="fn">python3</span> studies/heap/collect.py build/bench ./build/bench-report') if heap else '',
         peer_table=peer_table,
         input_study=input_study,
         dom_utf8=dom_utf8_study(times),
@@ -616,7 +626,7 @@ def example(case):
 {decoded}<p>Full reference JSON · {reference_links(case)}<br>{source}</p>'''
 
 
-def result(case, op, rows, conditions, sizes, *, linux=False):
+def result(case, op, rows, conditions, sizes, *, heap=(), linux=False):
     values = {(r["format"], r["library"]): float(r["median_cpu_us"]) for r in rows
               if r["median_cpu_us"] != "N/A"}
     heading = op.title()
@@ -722,6 +732,8 @@ def result(case, op, rows, conditions, sizes, *, linux=False):
         basename=basename,
         source_path=source_path,
         note=note,
+        heap_link='<a href="#heap">Heap allocations</a>' if heap else '',
+        heap_table=heap_report.table(heap, FORMATS, case, op),
         case_notes=case_notes,
         chart=chart(values, labels),
         example=example(case),
@@ -769,6 +781,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--platform", required=True)
+    parser.add_argument("--before-report", type=Path,
+                        help="Earlier report to compare with the primary report, including heap and reuse data")
     parser.add_argument("--x86-report", type=Path, help="Complete paired Linux report for the ARM64 suite")
     parser.add_argument("--min-time", required=True)
     parser.add_argument("--x86-platform", help="Linux hardware, compiler and flags")
@@ -777,7 +791,7 @@ def main():
         parser.error("--x86-report and --x86-platform must be supplied together")
     if args.x86_report:
         check_pair(args.report, args.x86_report)
-    publish(args.report, args.platform, args.min_time, SITE, dual=bool(args.x86_report))
+    publish(args.report, args.platform, args.min_time, SITE, dual=bool(args.x86_report), before=args.before_report)
     if args.x86_report:
         publish(args.x86_report, args.x86_platform, args.min_time, SITE / "x86-64", dual=True)
         (SITE / "linux-x86-64.html").write_text('''<!doctype html>
@@ -815,7 +829,7 @@ def check_pair(arm, linux):
             raise ValueError(f"Different inputs or repetitions between platforms in {key}")
 
 
-def publish(report, platform, min_time, site, *, dual):
+def publish(report, platform, min_time, site, *, dual, before=None):
     site.mkdir(exist_ok=True)
 
     def save(name, html):
@@ -871,6 +885,10 @@ def publish(report, platform, min_time, site, *, dual):
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+    heap = heap_report.load(report, site, FORMATS, CASES, seeds)
+    paired = (paired_report.publish(before, report, site, FORMATS, CASES, seeds, reps, heap)
+              if before else "")
+    compile_table = paired_report.compiler(report, site)
     publish_samples(raw, seeds, site)
     for case in CASES:
         for op in ("read", "write"):
@@ -881,10 +899,11 @@ def publish(report, platform, min_time, site, *, dual):
                 writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
                 writer.writeheader()
                 writer.writerows(part)
-            save(f"{name}.html", result(case, op, part, conditions, sizes, linux=site != SITE))
+            save(f"{name}.html", result(case, op, part, conditions, sizes, heap=heap, linux=site != SITE))
     layouts = json_input_study(raw, seeds, reps, site)
     peers, table = json_dom_peers(report, seeds, reps, site)
-    save("index.html", catalog(conditions, seeds, reps, escape(min_time), rows, layouts, peers, table, linux=site != SITE))
+    save("index.html", catalog(conditions, seeds, reps, escape(min_time), rows, layouts, peers, table, heap=heap, paired=paired,
+                                      compile_table=compile_table, linux=site != SITE))
 
 
 if __name__ == "__main__":

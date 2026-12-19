@@ -2,9 +2,9 @@
 <div><p class="eyebrow">${format_count} formats · ${case_count} standard workloads${extra}</p>
 <h1>Format benchmarks</h1></div>
 </header>
-<p class="conditions">${conditions} · Fresh results · JSON JIT off</p>
+<p class="conditions">${conditions} · Fresh timing matrix · JSON JIT off</p>
 <nav class="report-links" aria-label="Benchmark sections">
-<a href="#summary">Read &amp; write summary</a><a href="#cases">Workloads</a>
+<a href="#summary">Read &amp; write summary</a>${heap_link}${paired_link}${paired_link_compile}<a href="#cases">Workloads</a>
 <a href="#studies">Detailed comparisons</a><a href="#method">Method</a><a href="#reproduce">Data &amp; reproduction</a></nav>
 <section id="overview" aria-label="Benchmark comparison" hidden>
 <form id="controls" autocomplete="off">
@@ -44,7 +44,9 @@
 <tr>${columns}</tr></thead>
 <tbody>${summary}</tbody></table></div>
 <p class="matrix-note">* libbson and FlatBuffers read into borrowed views. BSON reads include the additional value check described under <a href="#dom-utf8">DOM UTF-8</a>. Compare their costs with a full DOM only when either representation meets your needs. Dashes indicate unavailable adapters.</p>
-<h2 id="studies">Detailed comparisons</h2>
+${heap_table}<h2 id="studies">Detailed comparisons</h2>
+${paired}
+${compile_table}
 ${peer_table}
 ${input_study}
 ${dom_utf8}
@@ -68,7 +70,7 @@ ${writer_utf8}
 <p>For the standard suite we take the median CPU time across repetitions on each distinct input, then the median across inputs. Each result page also shows the distribution of per-input medians. Glaze 9.1.0 supports typed BSON. Generic BSON and both FlexBuffers adapters are unavailable in that version. The JSON comparison includes nlohmann/json and yyjson 0.12.0.</p>
 <h3 id="tradeoffs">What each reader builds</h3>
 <p>Both typed readers start with the same bytes and destroy the result inside the timer. HOSQ copies input into a fresh <code>Document</code>. Its records expose <code>std::string_view</code> and <code>std::span</code>. Glaze reads the supplied input into records with <code>std::string</code> and <code>std::vector</code>. For <code>translation-map</code>, HOSQ builds a sequence of pairs and Glaze builds an ordered <code>std::map</code>. HOSQ DOM and Glaze generic build dynamic documents. The format libraries use their own representations. In particular, libbson and FlatBuffers validate borrowed bytes and return a view. A view can avoid building a tree. Writers start with prepared records, trees or verified views. The timer includes creating and releasing the output buffer on each iteration.</p>
-<p>Each HOSQ read creates a fresh <code>Document&lt;T&gt;</code>. The timer includes copying the input, adding 64 zero bytes, parsing and destroying the document. The JSON DOM reader can use that padded storage directly. Later access to deferred values is outside timing. The DOM uses 16-byte nodes for containers, keys and scalar values. String bytes and spare capacity are additional. The JSON reader runs without JIT in this build. It preserves repeated members in order by default. Use <a href="https://gen740.github.io/hosq/reader.html#duplicates"><code>check_duplication</code></a> to reject duplicate keys. The default YAML, CBOR, MessagePack, BSON and FlexBuffers DOM readers also preserve repeated keys. TOML rejects redefinitions.</p>
+<p>Each HOSQ read in the timing matrix creates a fresh <code>Document&lt;T&gt;</code>. The timer includes copying the input, adding 64 zero bytes, parsing and destroying the document. The JSON DOM reader can use that padded storage directly. Later access to deferred values is outside timing. The DOM uses 16-byte nodes for containers, keys and scalar values. String bytes and spare capacity are additional. The JSON reader runs without JIT in this build. It preserves repeated members in order by default. Use <a href="https://gen740.github.io/hosq/reader.html#duplicates"><code>check_duplication</code></a> to reject duplicate keys. The default YAML, CBOR, MessagePack, BSON and FlexBuffers DOM readers also preserve repeated keys. TOML rejects redefinitions.</p>
 <p>The format benchmark compiles both the C++ adapters and <code>yyjson.c</code> with <code>-O3 -DNDEBUG</code>. With read flags set to zero, <a href="https://github.com/ibireme/yyjson/blob/0.12.0/src/yyjson.c">yyjson 0.12.0</a> copies the input, adds four zero bytes and allocates a separate value array. The timer includes <code>yyjson_doc_free</code>. Strings refer to the input copy.</p>
 </details>
 <details class="study" id="reproduce"><summary>Downloads and reproduction</summary>
@@ -77,7 +79,7 @@ ${writer_utf8}
 <figure class="listing"><figcaption><span>All formats and input profiles</span><span class="language">Shell</span></figcaption>
 <pre tabindex="0"><code class="language-sh"><span class="fn">./setup.sh</span> suite
 <span class="fn">python3</span> tools/report.py build/bench ./build/bench-report \
-  <span class="flag">--seeds</span> <span class="num">${seeds}</span> <span class="flag">--repetitions</span> <span class="num">${reps}</span> <span class="flag">--min-time</span>=<span class="num">${min_time}</span></code></pre></figure>
+  <span class="flag">--seeds</span> <span class="num">${seeds}</span> <span class="flag">--repetitions</span> <span class="num">${reps}</span> <span class="flag">--min-time</span>=<span class="num">${min_time}</span>${heap_commands}</code></pre></figure>
 <p>Each sample includes the seed, input fingerprint, iteration count and CPU time. See the <a href="${REPO}/tree/main">benchmark suite</a> for fixtures and implementations.</p>
 </details>
 <details class="study" id="json-dom"><summary>Archive · Apple M3 Max studies</summary>

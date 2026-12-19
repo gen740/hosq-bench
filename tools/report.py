@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import statistics
 import subprocess
+import tempfile
 from collections import defaultdict
 
 REFERENCES = {
@@ -76,40 +77,73 @@ def include_column(fmt, label):
     return label in ("glaze", "glaze-generic") or supported(fmt, label)
 
 
-def collect(args, cases):
-    raw = args.output / "raw"
-    raw.mkdir(parents=True, exist_ok=True)
-    samples = defaultdict(list)
+def add_samples(args, cases, samples, fmt, seed, report):
+    reference = REFERENCES[fmt]
+    counts = defaultdict(int)
+    for row in report["benchmarks"]:
+        if row.get("error_occurred"):
+            raise ValueError(f"{fmt}: {row['name']}: {row['error_message']}")
+        if row.get("run_type") == "aggregate":
+            continue
+        case, mode, lib = row.get("run_name", row["name"]).split("/")[:3]
+        label = "reference" if lib == reference else lib
+        if row["iterations"] <= 0 or not 0 < row["cpu_time"] < float("inf"):
+            raise ValueError(f"{fmt}, seed={seed}: invalid timing for {row['name']}")
+        digest = report["context"][f"wire-{case}"]
+        samples[fmt, case, mode, label, digest].append(row["cpu_time"] * UNITS[row["time_unit"]])
+        counts[case, mode, label] += 1
+    expected = {(case, mode, label): args.repetitions for case in cases[fmt]
+                for mode in ("read-fresh", "write-fresh")
+                for label in labels_for(mode) if supported(fmt, label)}
+    if counts != expected:
+        raise ValueError(f"{fmt}, seed={seed}: unexpected benchmark sample counts")
+
+
+def collect(args, cases, scratch):
+    builds = [(args.bin_dir, args.output)]
+    if args.before:
+        builds.append(tuple(args.before))
+    samples = [defaultdict(list) for _ in builds]
+    for _, output in builds:
+        (output / "raw").mkdir(parents=True, exist_ok=True)
     for seed in range(args.seeds):
-        for fmt, reference in REFERENCES.items():
-            path = raw / f"{fmt}-{seed}.json"
-            subprocess.run([
-                args.bin_dir.resolve() / f"hosq_bench_{fmt}",
-                f"--benchmark_min_time={args.min_time}",
-                f"--benchmark_repetitions={args.repetitions}",
-                "--benchmark_enable_random_interleaving=true",
-                "--benchmark_report_aggregates_only=false",
-                f"--benchmark_out={path}", "--benchmark_out_format=json",
-            ], env={**os.environ, "HOSQ_BENCH_SEED": str(seed)},
-               stdout=subprocess.DEVNULL, check=True)
-            report = json.loads(path.read_text())
-            counts = defaultdict(int)
-            for row in report["benchmarks"]:
-                if row.get("error_occurred"):
-                    raise ValueError(f"{fmt}: {row['name']}: {row['error_message']}")
-                if row.get("run_type") == "aggregate":
-                    continue
-                case, mode, lib = row.get("run_name", row["name"]).split("/")[:3]
-                label = "reference" if lib == reference else lib
-                digest = report["context"][f"wire-{case}"]
-                samples[fmt, case, mode, label, digest].append(row["cpu_time"] * UNITS[row["time_unit"]])
-                counts[case, mode, label] += 1
-            expected = {(case, mode, label): args.repetitions for case in cases[fmt]
-                        for mode in ("read-fresh", "write-fresh")
-                        for label in labels_for(mode) if supported(fmt, label)}
-            if counts != expected:
-                raise ValueError(f"{fmt}, seed={seed}: unexpected benchmark sample counts")
-    return samples
+        for index, fmt in enumerate(REFERENCES):
+            # Alternate the launch order. Keep argv identical within each
+            # pair so different path lengths do not bias stack placement.
+            order = list(range(len(builds)))
+            if (seed + index) % 2:
+                order.reverse()
+            expected = None
+            for build in order:
+                folder, output = builds[build]
+                exe = folder.resolve() / f"hosq_bench_{fmt}"
+                path = output / "raw" / f"{fmt}-{seed}.json"
+                temporary = scratch / "result.json"
+                subprocess.run([
+                    exe.name,
+                    f"--benchmark_min_time={args.min_time}",
+                    f"--benchmark_repetitions={args.repetitions}",
+                    "--benchmark_enable_random_interleaving=true",
+                    "--benchmark_report_aggregates_only=false",
+                    f"--benchmark_out={temporary}", "--benchmark_out_format=json",
+                ], executable=exe, env={**os.environ, "HOSQ_BENCH_SEED": str(seed)},
+                   stdout=subprocess.DEVNULL, check=True)
+                data = temporary.read_bytes()
+                temporary.unlink()
+                report = json.loads(data)
+                context = report["context"]
+                wires = {k: v for k, v in context.items() if k.startswith(("wire-", "bytes-"))}
+                if context.get("seed") != str(seed) or (expected is not None and expected != wires):
+                    raise ValueError(f"Different input in {fmt} for seed {seed}")
+                expected = wires
+                add_samples(args, cases, samples[build], fmt, seed, report)
+                path.write_bytes(data)
+        print(f"Completed seed {seed}", flush=True)
+    for (folder, output), values in zip(builds, samples):
+        options = argparse.Namespace(**vars(args))
+        options.bin_dir, options.output = folder, output
+        summarize(options, cases, values)
+        compare_json_inputs(options)
 
 
 def summarize(args, cases, samples):
@@ -161,7 +195,11 @@ def main():
     parser.add_argument("--seeds", type=int, default=32)
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument("--min-time", default="0.05s")
+    parser.add_argument("--before", type=Path, nargs=2, metavar=("BIN_DIR", "OUTPUT"),
+                        help="Also measure an earlier build, alternating order by seed and format")
     args = parser.parse_args()
+    if args.before and args.output.resolve() == args.before[1].resolve():
+        parser.error("Use separate output directories for the two builds")
     if min(args.seeds, args.repetitions) < 1:
         parser.error("seeds and repetitions must be positive")
     # The executables read generated fixtures outside the source tree.
@@ -171,8 +209,8 @@ def main():
         if filename != f"input.{fmt}" or case in cases[fmt]:
             raise ValueError(f"Invalid fixture entry: {line}")
         cases[fmt].append(case)
-    summarize(args, cases, collect(args, cases))
-    compare_json_inputs(args)
+    with tempfile.TemporaryDirectory(prefix="hosq-fresh-") as scratch:
+        collect(args, cases, Path(scratch))
 
 
 if __name__ == "__main__":
