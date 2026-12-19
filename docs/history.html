@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark history on ARM64 macOS | HOSQ</title>
+  <meta name="description" content="Compare HOSQ revisions across seven formats using matched timing samples, allocation counts and compile measurements.">
+  <link rel="canonical" href="https://gen740.github.io/hosq-bench/history.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HOSQ">
+  <meta property="og:title" content="Benchmark history on ARM64 macOS | HOSQ">
+  <meta property="og:description" content="Compare HOSQ revisions across seven formats using matched timing samples, allocation counts and compile measurements.">
+  <meta property="og:url" content="https://gen740.github.io/hosq-bench/history.html">
+  <link rel="stylesheet" href="stylesheets/hosq.css">
+  <link rel="stylesheet" href="stylesheets/benchmarks.css?v=6">
+</head>
+<body class="benchmark-index">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="masthead"><div class="mast-inner">
+    <a class="brand" href="https://gen740.github.io/hosq/index.html"><span class="mark" aria-hidden="true"></span>HOSQ</a>
+    <a class="doc-link" href="https://gen740.github.io/hosq/index.html">Documentation</a>
+    <a class="repo" href="https://github.com/gen740/hosq-bench">GitHub <span aria-hidden="true">↗</span></a>
+  </div></header>
+  <div class="shell">
+    <nav class="rail" aria-label="Documentation">
+      <p class="nav-label">Documentation</p>
+      <ul><li><a href="https://gen740.github.io/hosq/index.html">Overview</a></li>
+          <li><a href="https://gen740.github.io/hosq/getting-started.html">Getting started</a></li>
+          <li><a href="https://gen740.github.io/hosq/document.html">Document guide</a></li>
+          <li><a href="https://gen740.github.io/hosq/dom.html">DOM guide</a></li>
+          <li><a href="https://gen740.github.io/hosq/type-mapping.html">Type mapping</a></li>
+          <li><a href="https://gen740.github.io/hosq/json.html">Formats</a></li>
+          <li><a href="https://gen740.github.io/hosq/reader.html">Reader options</a></li>
+          <li><a href="https://gen740.github.io/hosq/zero-allocation.html">Zero allocation</a></li>
+          <li><a href="https://gen740.github.io/hosq/api.html">Basic API and types</a></li>
+          <li><a href="https://gen740.github.io/hosq/pipelines.html">Pipeline reference</a></li>
+          <li><a href="index.html" aria-current="location">Benchmarks</a></li></ul>
+    </nav>
+    <main id="content">
+<a href="index.html#summary">← Read and write summary</a>
+<header class="report-heading" id="history">
+<div><p class="eyebrow">Apple M3 Max · macOS · 19 December 2026</p>
+<h1>Benchmark history</h1></div>
+</header>
+<p>These experiments compare successive HOSQ builds. Each change is relative to the two builds in that experiment. Workload links open the current cross-library results.</p>
+<nav class="report-links" aria-label="Revision comparisons">
+<a href="#reader-sweep">Reader update</a><a href="#reader-cases">Workloads</a><a href="#reader-checks">Slower cases</a><a href="#reader-heap">Heap</a><a href="#reader-compile">Compile time</a><a href="#earlier">Earlier experiments</a></nav>
+<details class="study" id="reader-sweep" open><summary>Seven-format reader update · 028e9b7 → 0d3c105</summary>
+<p>Across seven formats and 14 workloads, typed reads after <code>reset()</code> took <strong>5.5% less CPU time</strong>. The largest gains came from MessagePack <code>natural-earth</code> (−59.0%) and CBOR <code>translation-map</code> (−58.1%). The largest increase in this column was CBOR <code>long-escaped</code> (+3.4%).</p>
+<p>Negative values mean less CPU time. Reuse columns measure reads after reset. Fresh columns count document construction and input assignment. Writes start with an empty output buffer.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="HOSQ CPU time changes by format"><table class="input-study"><thead><tr><th scope="col">Format</th><th scope="col">Typed reuse</th><th scope="col">DOM reuse</th><th scope="col">Typed fresh</th><th scope="col">DOM fresh</th><th scope="col">Typed write</th><th scope="col">DOM write</th></tr></thead><tbody>
+<tr><th scope="row"><strong>All 98</strong></th><td>−5.5%</td><td>−1.9%</td><td>−5.9%</td><td>−1.7%</td><td>−0.2%</td><td>+0.3%</td></tr>
+<tr><th scope="row">JSON</th><td>0.0%</td><td>+0.1%</td><td>−0.9%</td><td>−0.8%</td><td>−1.5%</td><td>−0.7%</td></tr>
+<tr><th scope="row">MessagePack</th><td>−10.3%</td><td>−0.7%</td><td>−11.5%</td><td>−0.5%</td><td>−0.4%</td><td>+1.0%</td></tr>
+<tr><th scope="row">CBOR</th><td>−8.5%</td><td>−0.3%</td><td>−9.3%</td><td>+0.3%</td><td>0.0%</td><td>+0.6%</td></tr>
+<tr><th scope="row">BSON</th><td>−4.8%</td><td>−2.2%</td><td>−4.7%</td><td>+0.6%</td><td>−0.3%</td><td>−1.3%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>−2.0%</td><td>−0.3%</td><td>−1.8%</td><td>−0.4%</td><td>+1.6%</td><td>+1.7%</td></tr>
+<tr><th scope="row">TOML</th><td>−7.0%</td><td>−4.3%</td><td>−7.3%</td><td>−4.7%</td><td>−0.3%</td><td>+0.1%</td></tr>
+<tr><th scope="row">YAML</th><td>−5.7%</td><td>−5.5%</td><td>−5.7%</td><td>−6.4%</td><td>−0.6%</td><td>+0.5%</td></tr>
+</tbody></table></div>
+
+<p>This comparison starts from the <a href="#follow-up">previous reader update</a>. For comparisons with other libraries, see the <a href="index.html#summary">full benchmark run</a>. Small changes may reflect timing variation or code placement.</p>
+<details class="study" id="reader-cases"><summary>Typed reads after reset · all 98 changes</summary>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Typed read CPU time changes after reset"><table class="input-study"><thead><tr><th scope="col">Workload</th><th scope="col">JSON</th><th scope="col">MessagePack</th><th scope="col">CBOR</th><th scope="col">BSON</th><th scope="col">FlexBuffers</th><th scope="col">TOML</th><th scope="col">YAML</th></tr></thead><tbody>
+<tr><th scope="row"><a href="escaped-text-read.html">escaped-text</a></th><td>+2.1%</td><td>+0.8%</td><td>+1.7%</td><td>+1.8%</td><td>−4.7%</td><td>+0.7%</td><td>−2.3%</td></tr>
+<tr><th scope="row"><a href="geonames-read.html">geonames</a></th><td>−1.3%</td><td>+1.5%</td><td>+0.3%</td><td>−3.7%</td><td>+1.1%</td><td>−2.6%</td><td>−2.8%</td></tr>
+<tr><th scope="row"><a href="long-ascii-read.html">long-ascii</a></th><td>+0.2%</td><td>+1.0%</td><td>+2.7%</td><td>−1.3%</td><td>−2.0%</td><td>−4.7%</td><td>−5.1%</td></tr>
+<tr><th scope="row"><a href="long-escaped-read.html">long-escaped</a></th><td>+1.8%</td><td>+0.6%</td><td>+3.4%</td><td>+0.7%</td><td>−0.9%</td><td>−1.2%</td><td>−1.7%</td></tr>
+<tr><th scope="row"><a href="long-mixed64-read.html">long-mixed64</a></th><td>+0.2%</td><td>+0.5%</td><td>−1.1%</td><td>+1.7%</td><td>−5.4%</td><td>−14.5%</td><td>−12.5%</td></tr>
+<tr><th scope="row"><a href="long-unicode-read.html">long-unicode</a></th><td>−2.7%</td><td>0.0%</td><td>−0.2%</td><td>−0.5%</td><td>−0.2%</td><td>−5.1%</td><td>−5.2%</td></tr>
+<tr><th scope="row"><a href="mixed-types-read.html">mixed-types</a></th><td>+1.7%</td><td>+0.4%</td><td>+1.3%</td><td>+1.7%</td><td>−7.3%</td><td>−17.5%</td><td>−6.1%</td></tr>
+<tr><th scope="row"><a href="natural-earth-read.html">natural-earth</a></th><td>−1.8%</td><td>−59.0%</td><td>−37.0%</td><td>−48.6%</td><td>−6.9%</td><td>−14.5%</td><td>−23.6%</td></tr>
+<tr><th scope="row"><a href="order-ledger-read.html">order-ledger</a></th><td>−0.1%</td><td>−0.3%</td><td>−0.2%</td><td>−0.4%</td><td>−1.4%</td><td>−5.6%</td><td>−4.2%</td></tr>
+<tr><th scope="row"><a href="route-network-read.html">route-network</a></th><td>−0.5%</td><td>+0.1%</td><td>+1.0%</td><td>+2.0%</td><td>0.0%</td><td>−3.3%</td><td>−1.4%</td></tr>
+<tr><th scope="row"><a href="service-config-read.html">service-config</a></th><td>+0.3%</td><td>−0.4%</td><td>+0.2%</td><td>−0.3%</td><td>+1.1%</td><td>+2.7%</td><td>−0.2%</td></tr>
+<tr><th scope="row"><a href="sparse-short-read.html">sparse-short</a></th><td>+0.1%</td><td>+0.8%</td><td>−1.1%</td><td>+0.9%</td><td>−1.0%</td><td>−10.9%</td><td>−2.5%</td></tr>
+<tr><th scope="row"><a href="station-window-read.html">station-window</a></th><td>+0.2%</td><td>+0.5%</td><td>+0.7%</td><td>−5.1%</td><td>−0.2%</td><td>−15.0%</td><td>−8.0%</td></tr>
+<tr><th scope="row"><a href="translation-map-read.html">translation-map</a></th><td>+0.5%</td><td>−49.6%</td><td>−58.1%</td><td>+1.3%</td><td>+0.7%</td><td>−3.0%</td><td>−0.9%</td></tr>
+</tbody></table></div>
+<p><a href="data/reader-cases.csv" download>All 588 comparisons, including DOM and writes (CSV)</a> · <a href="data/reader-times.csv" download>5,488 timing pairs (CSV)</a></p>
+</details>
+<details class="study" id="reader-checks"><summary>Slower cases · independent repeats and code placement</summary>
+<p>We repeated every case more than 5% slower, using the same seven seeds in reverse build order, five repetitions and a 10 ms minimum. Each format ran only the selected cases. The original measurements remain in the tables above.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Cases over five percent slower in the original comparison"><table class="input-study"><thead><tr><th scope="col">Format</th><th scope="col">Workload</th><th scope="col">Operation</th><th scope="col">Full run</th><th scope="col">Repeat</th></tr></thead><tbody>
+<tr><th scope="row">FlexBuffers</th><td>escaped-text</td><td>DOM write</td><td>+5.6%</td><td>+2.7%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>long-ascii</td><td>Typed write</td><td>+8.2%</td><td>+0.3%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>long-escaped</td><td>Typed first read</td><td>+5.3%</td><td>−0.5%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>long-mixed64</td><td>Typed write</td><td>+8.4%</td><td>+1.6%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>long-unicode</td><td>Typed write</td><td>+5.6%</td><td>+1.4%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>mixed-types</td><td>DOM write</td><td>+13.9%</td><td>+2.1%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>sparse-short</td><td>Typed write</td><td>+7.0%</td><td>+1.7%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>translation-map</td><td>DOM write</td><td>+6.2%</td><td>+1.0%</td></tr>
+<tr><th scope="row">MessagePack</th><td>long-mixed64</td><td>DOM write</td><td>+5.4%</td><td>+5.5%</td></tr>
+</tbody></table></div>
+<p>For MessagePack <code>long-mixed64</code> DOM writes, the generated writer instructions matched after accounting for addresses. In a four-workload control, the normal build measured +7.0%. Relinking the same objects to restore the earlier address of <code>encode_dom_node</code> gave −0.6%. A separate link shifted the same routine by −4,040 bytes and measured −4.1%. Other routines move too, so the experiment shows layout sensitivity without isolating one instruction.</p>
+<p><a href="data/reader-checks.csv" download>Repeat timings (CSV)</a> · <a href="data/reader-layout.csv" download>Link layout controls (CSV)</a></p>
+</details>
+<details class="study" id="reader-heap"><summary>Heap · calls and requested bytes</summary>
+<p>All 2,744 repeated operations requested <strong>0 bytes in 0 calls</strong>. Each read follows a warm parse and reset. Each write reuses the output string after clearing it.</p>
+<p>The call counts and requested bytes matched the previous build for every input. The table covers fresh reads and writes. Each cell shows mean <strong>allocation calls / KiB requested</strong> per operation over 14 workloads and seven seeds. These are C++ allocation requests. They do not measure peak resident memory.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Fresh operations, mean allocation calls and KiB requested per operation"><table class="input-study"><thead><tr><th scope="col">Format</th><th scope="col">Typed read</th><th scope="col">DOM read</th><th scope="col">Typed write</th><th scope="col">DOM write</th></tr></thead><tbody>
+<tr><th scope="row">JSON</th><td>4.24 / 1,169.2</td><td>1.86 / 1,519.3</td><td>1.00 / 783.2</td><td>1.03 / 785.1</td></tr>
+<tr><th scope="row">MessagePack</th><td>3.47 / 985.7</td><td>1.86 / 1,777.2</td><td>1.00 / 691.8</td><td>1.00 / 1,026.5</td></tr>
+<tr><th scope="row">CBOR</th><td>3.47 / 985.9</td><td>1.86 / 1,778.0</td><td>1.00 / 729.7</td><td>1.00 / 692.0</td></tr>
+<tr><th scope="row">BSON</th><td>3.47 / 1,110.4</td><td>1.86 / 2,020.6</td><td>1.00 / 816.5</td><td>1.00 / 816.5</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>3.43 / 1,124.6</td><td>1.86 / 1,954.8</td><td>2.43 / 896.5</td><td>2.29 / 900.2</td></tr>
+<tr><th scope="row">TOML</th><td>4.06 / 1,196.7</td><td>1.86 / 1,550.8</td><td>1.00 / 824.6</td><td>1.00 / 824.6</td></tr>
+<tr><th scope="row">YAML</th><td>5.21 / 2,951.7</td><td>2.71 / 1,599.1</td><td>1.00 / 1,018.0</td><td>1.00 / 1,060.7</td></tr>
+</tbody></table></div>
+<p><a href="data/reader-heap.csv" download>All 5,488 heap comparisons, including fresh and repeated writes (CSV)</a></p>
+</details>
+<details class="study" id="reader-compile"><summary>Compile time and object size</summary>
+<p>Each build compiles the same <a href="data/round_trip.cc">C++20 schema</a> with one reader and writer at <code>-O3 -DNDEBUG</code>. Four pairs per format alternate build order. Columns show medians. Changes use paired ratios.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Round-trip translation unit compilation"><table class="input-study"><thead><tr><th scope="col">Format</th><th scope="col">CPU before</th><th scope="col">CPU after</th><th scope="col">Change</th><th scope="col">Object before</th><th scope="col">Object after</th><th scope="col">Change</th></tr></thead><tbody>
+<tr><th scope="row">JSON</th><td>2.626 s</td><td>2.610 s</td><td>+0.1%</td><td>186,120 B</td><td>185,792 B</td><td>−0.2%</td></tr>
+<tr><th scope="row">MessagePack</th><td>1.942 s</td><td>2.007 s</td><td>+3.0%</td><td>101,200 B</td><td>102,384 B</td><td>+1.2%</td></tr>
+<tr><th scope="row">CBOR</th><td>2.346 s</td><td>2.327 s</td><td>−0.4%</td><td>102,544 B</td><td>103,720 B</td><td>+1.1%</td></tr>
+<tr><th scope="row">BSON</th><td>2.336 s</td><td>2.259 s</td><td>−3.0%</td><td>128,704 B</td><td>129,832 B</td><td>+0.9%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>2.022 s</td><td>2.011 s</td><td>−0.1%</td><td>116,728 B</td><td>116,728 B</td><td>0.0%</td></tr>
+<tr><th scope="row">TOML</th><td>3.065 s</td><td>3.027 s</td><td>+0.6%</td><td>223,496 B</td><td>223,752 B</td><td>+0.1%</td></tr>
+<tr><th scope="row">YAML</th><td>3.309 s</td><td>3.067 s</td><td>−4.5%</td><td>217,744 B</td><td>219,200 B</td><td>+0.7%</td></tr>
+</tbody></table></div>
+<p><a href="data/reader-compile.csv" download>Compiler runs, sizes, flags and header hashes (CSV)</a></p>
+</details>
+<details class="study" id="reader-method"><summary>What changed and how to read these results</summary>
+<p>MessagePack and CBOR read counted text maps and numeric arrays directly into document storage. BSON validates nested array indices as it fills the array. FlexBuffers checks short numeric vectors in groups. YAML reuses indentation lookahead and decodes scalar rows from the event stream. TOML skips the whitespace scanner at ordinary array separators. JSON uses a common table for escape validation and decoding, skips the plain prefix when compacting text, and handles compact decimal pairs before setting up a temporary vector. Overall JSON read times changed little.</p>
+<p>Apple M3 Max · macOS 27.3 · Clang 21.1.8 · C++23 <code>-O3 -DNDEBUG -mcpu=apple-m3</code> · JSON JIT off. The comparison uses HOSQ <a href="https://github.com/gen740/hosq/commit/028e9b79c8bfe9ece59ff0e0f303a2988cb4d59b"><code>028e9b7</code></a> before and <a href="https://github.com/gen740/hosq/commit/0d3c10578220bc4517173510fc22f40640ad860c"><code>0d3c105</code></a> after the reader changes. Header tree SHA-256 prefixes are <code>63742b439e1d</code> before and <code>c73a58bfb26b</code> after.</p>
+<p>Each before/after pair uses the same input fingerprint. The typed and DOM cases run in random order with five repetitions per case and a 5 ms minimum. Seven seeds run in alternating build order. Reused reads also run a second round with the order reversed. Each cell uses the median ratio of after to before CPU time, calculated from paired repetition medians. Aggregates are geometric means with equal weight per workload and format. Writes serve as a control for unchanged writer code.</p>
+</details>
+</details>
+<h2 id="earlier">Earlier experiments</h2>
+<p>These tests preceded the seven-format reader update. Use each section’s measurements to compare its own revisions.</p>
+<details class="study" id="follow-up"><summary>Earlier checks · BSON, FlexBuffers and JSON</summary>
+<p>Across 14 FlexBuffers workloads, typed reads after <code>reset()</code> took <strong>16.1% less CPU time</strong> than the preceding build. DOM reads took 8.4% less. All 196 repeated reads made zero heap requests. <a href="#flex-read">See results by workload and the code placement check.</a></p>
+<details class="study" id="flex-read"><summary>FlexBuffers reads · 14 workloads before and after</summary>
+<p>Typed reads after reset took less time in 11 of 14 workloads. Reading string keys and values together reduced the time for <a href="translation-map-read.html">translation-map</a> from 1.757 to 0.816 µs (−53.6%). Decoding nested numeric arrays in batches reduced the time for <a href="natural-earth-read.html">natural-earth</a> from 1,862.8 to 1,092.6 µs (−41.2%). The reader still checks UTF-8 by default. Custom steps run through the usual decoder.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="FlexBuffers read CPU time changes after optimizing the reader"><table class="input-study"><thead><tr><th scope="col">Workload</th><th scope="col">Typed reuse</th><th scope="col">Typed fresh</th><th scope="col">DOM reuse</th><th scope="col">DOM fresh</th></tr></thead><tbody>
+<tr><th scope="row"><strong>All 14</strong></th><td>−16.1%</td><td>−14.2%</td><td>−8.4%</td><td>−8.3%</td></tr>
+<tr><th scope="row"><a href="escaped-text-read.html">escaped-text</a></th><td>+1.4%</td><td>+0.8%</td><td>−12.3%</td><td>−12.0%</td></tr>
+<tr><th scope="row"><a href="geonames-read.html">geonames</a></th><td>−15.9%</td><td>−11.5%</td><td>−6.8%</td><td>−7.2%</td></tr>
+<tr><th scope="row"><a href="long-ascii-read.html">long-ascii</a></th><td>+0.4%</td><td>+1.4%</td><td>−5.4%</td><td>−3.4%</td></tr>
+<tr><th scope="row"><a href="long-escaped-read.html">long-escaped</a></th><td>−2.0%</td><td>+0.3%</td><td>−5.6%</td><td>−5.1%</td></tr>
+<tr><th scope="row"><a href="long-mixed64-read.html">long-mixed64</a></th><td>−1.4%</td><td>+2.5%</td><td>−10.6%</td><td>−9.8%</td></tr>
+<tr><th scope="row"><a href="long-unicode-read.html">long-unicode</a></th><td>+0.6%</td><td>+2.1%</td><td>−2.9%</td><td>−3.6%</td></tr>
+<tr><th scope="row"><a href="mixed-types-read.html">mixed-types</a></th><td>−2.6%</td><td>+2.6%</td><td>−12.4%</td><td>−12.2%</td></tr>
+<tr><th scope="row"><a href="natural-earth-read.html">natural-earth</a></th><td>−41.2%</td><td>−42.0%</td><td>−6.3%</td><td>−10.9%</td></tr>
+<tr><th scope="row"><a href="order-ledger-read.html">order-ledger</a></th><td>−12.6%</td><td>−12.9%</td><td>−17.4%</td><td>−15.6%</td></tr>
+<tr><th scope="row"><a href="route-network-read.html">route-network</a></th><td>−26.8%</td><td>−25.4%</td><td>−11.2%</td><td>−9.4%</td></tr>
+<tr><th scope="row"><a href="service-config-read.html">service-config</a></th><td>−17.6%</td><td>−16.1%</td><td>−6.4%</td><td>−8.1%</td></tr>
+<tr><th scope="row"><a href="sparse-short-read.html">sparse-short</a></th><td>−5.1%</td><td>−3.5%</td><td>−16.0%</td><td>−15.6%</td></tr>
+<tr><th scope="row"><a href="station-window-read.html">station-window</a></th><td>−22.5%</td><td>−17.4%</td><td>+0.2%</td><td>+0.3%</td></tr>
+<tr><th scope="row"><a href="translation-map-read.html">translation-map</a></th><td>−53.6%</td><td>−52.2%</td><td>−2.6%</td><td>−1.4%</td></tr>
+</tbody></table></div>
+<p class="matrix-note">Negative values mean less CPU time. Reuse includes <code>reset()</code>, <code>assign()</code> and parsing. Fresh reads construct a document and copy the input. Per workload we take the median of the 14 paired time ratios. The first row shows the geometric mean across workloads. Times in µs are medians of the group medians, so their ratio can differ from the paired change.</p>
+<p>We reran the slower typed cases separately at twice the minimum time. After reset we measured escaped-text −1.0%, long-ascii +1.4%, long-unicode +1.3%. With a fresh document we measured escaped-text −0.1%, long-ascii −3.2%, long-escaped −2.4%, long-mixed64 +1.8%, long-unicode −1.2%, mixed-types +0.9%. The table above includes all workloads and both reader models.</p>
+<h3>Did code placement explain the earlier +3.8%?</h3>
+<p>The <a href="#follow-speed">earlier sweep</a> measured +3.8% for typed reads after reset. The same two executables measured −0.1% with typed reads alone and −0.5% with typed and DOM reads interleaved. We could not reproduce the slowdown.</p>
+<p>We relinked the same object files three ways. Each shift moved a group of functions to restore the earlier address of one routine. Typed reuse changed by −0.6% for reference decoding, +0.1% for UTF-8 validation and −0.2% for numeric vectors. These checks do not isolate individual functions. None produced a shift as large as 3.8%.</p>
+<h3>Storage and compilation</h3>
+<p>All 784 measurements of calls and bytes requested through C++ <code>new</code> and <code>new[]</code> matched the preceding build. After warm-up, each model made zero requests in 98 reads and 98 writes. Six paired C++20 builds of the <a href="data/round_trip.cc" download>User example</a> took 2.024 and 1.980 median CPU seconds. The object file went from 128,464 to 116,728 bytes.</p>
+<p class="matrix-note">Apple M3 Max · macOS · Clang 21.1.8 · C++23 <code>-O3</code> · 19 Dec 2026. Header SHA-256 prefixes on <code>bb64639</code> were <code>1c3bf45e63b0</code> before and <code>63742b439e1d</code> after. Against the full run’s reader (<code>f33f4a4d62c2</code>), typed reuse changed by −16.0% in the same three-build comparison.</p>
+<p class="matrix-note">Seven seeds, two rounds in opposite build order and five repetitions per build. Each pair uses the median CPU time for the same input. We set the minimum per repetition to 9 ms for the full comparisons and relinking check, 12 ms for the typed-only control and 18 ms for the slower cases. The earlier sweep and relinking check used one round each. We retained all samples.</p>
+<p><a href="data/flex-read-times.csv" download>Read timings and controls (CSV)</a> · <a href="data/flex-read-heap.csv" download>Heap (CSV)</a> · <a href="data/flex-read-compile.csv" download>Compilation (CSV)</a></p>
+</details>
+<h3>BSON translation-map after reset</h3>
+<p>The earlier <a href="#recheck">14.0% slowdown</a> affected the BSON <a href="translation-map-read.html">translation-map</a> workload. The typed reader now validates each string key and value once, then stores views into the document. It falls back to the regular decoder for diagnostics. The DOM reader uses the same bounded scan for keys.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="BSON translation-map after reset"><table><thead><tr><th scope="col">After reset</th><th scope="col">Typed</th><th scope="col">DOM</th></tr></thead><tbody>
+<tr><th scope="row">Original</th><td>2.356&nbsp;µs</td><td>0.833&nbsp;µs</td></tr>
+<tr><th scope="row">Prior build</th><td>2.632&nbsp;µs</td><td>0.929&nbsp;µs</td></tr>
+<tr><th scope="row">Current</th><td><strong>0.713&nbsp;µs</strong></td><td><strong>0.760&nbsp;µs</strong></td></tr>
+<tr><th scope="row">Change vs prior</th><td>−72.8%</td><td>−18.6%</td></tr>
+</tbody></table></div>
+<p class="matrix-note">The original typed read made one 2,048-byte allocation. The later builds and all three DOM reads made none. The current reader was faster than the prior build in all 14 paired groups for both models. Times include <code>reset()</code>, <code>assign()</code> and parsing the same 2,038 bytes with default validation.</p>
+<h3>What slowed the earlier build down?</h3>
+<p>We reproduced the slowdown in separate builds (+12.5% typed, +11.2% DOM). In a single binary, switching on reuse of the typed entry vector changed elapsed time by −0.9% across 70 pairs. DOM has no such vector.</p>
+<p>We relinked the same object files and shifted the UTF-8 checker by 512 bytes, keeping the other routines in place. Moving its hot loop off a 16 KiB page boundary changed CPU time by −9.0% typed and −9.7% DOM on this M3 Max. Code placement accounts for part of the difference. No alignment directives were added to the reader.</p>
+<h3>Earlier FlexBuffers and JSON changes</h3>
+<p>FlexBuffers now builds a nested pair of real numbers and its array node together. Fresh DOM reads of <a href="natural-earth-read.html">natural-earth</a> went from 968.8 µs to 602.8 µs (−37.9%). A FlexBuffers writer can now reuse a document’s temporary storage for pending values and key sorting.</p>
+<p>The JSON reader uses one whitespace-aware fallback for eligible schemas. Compiling the <a href="data/round_trip.cc" download>User example</a> took 3.067 → 2.800 CPU seconds (−8.7%). Wall time changed by +2.0%. Its object file went from 252,496 to 186,120 bytes.</p>
+<p><strong>0 new allocations in 1,372 reads and 1,372 writes after warm-up</strong> across seven formats, 14 workloads, seven seeds and two models. Previously, 1,183 of 1,372 repeated writes made no new requests.</p>
+<details class="study" id="follow-heap"><summary>First use and reuse · 5,488 allocation samples</summary>
+<p>Each cell sums one operation per workload, in requested bytes and calls to C++ <code>new</code> or <code>new[]</code>, including aligned requests. We use the median per distinct input and then per workload. These totals exclude stack storage and allocator overhead.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Current first-use heap requests, bytes and calls"><table class="input-study"><thead><tr><th scope="col">Format</th><th scope="col">Typed read</th><th scope="col">DOM read</th><th scope="col">Typed write</th><th scope="col">DOM write</th></tr></thead><tbody>
+<tr><th scope="row">JSON</th><td>16,762,024 B · 60</td><td>21,773,576 B · 26</td><td>11,228,200 B · 14</td><td>11,228,312 B · 14</td></tr>
+<tr><th scope="row">MessagePack</th><td>14,130,304 B · 49</td><td>25,477,856 B · 26</td><td>9,916,928 B · 14</td><td>14,715,576 B · 14</td></tr>
+<tr><th scope="row">CBOR</th><td>14,133,128 B · 49</td><td>25,489,592 B · 26</td><td>10,461,560 B · 14</td><td>9,919,816 B · 14</td></tr>
+<tr><th scope="row">BSON</th><td>15,918,216 B · 49</td><td>25,140,952 B · 26</td><td>11,704,792 B · 14</td><td>11,705,184 B · 14</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>16,122,016 B · 48</td><td>28,024,288 B · 26</td><td>12,852,248 B · 34</td><td>12,905,280 B · 32</td></tr>
+<tr><th scope="row">TOML</th><td>17,149,600 B · 57</td><td>22,237,704 B · 26</td><td>11,820,960 B · 14</td><td>11,821,152 B · 14</td></tr>
+<tr><th scope="row">YAML</th><td>41,862,144 B · 73</td><td>22,938,520 B · 38</td><td>14,593,688 B · 14</td><td>15,205,656 B · 14</td></tr>
+</tbody></table></div>
+<p>For the first typed FlexBuffers write, the 14 workloads went from 12,895,208 B in 53 calls to 12,852,248 B in 34 calls. DOM went from 12,993,696 B in 32 calls to 12,905,280 B in 32 calls.</p>
+<p>Fresh reads copy the input. We count the first write on a separately parsed document with a new output string, so verification cannot warm its storage. For reuse we read the same bytes again after <code>reset()</code>, or clear the same string and call <code>dump</code> again on the same document. Reuse retains capacity. On this build the cache adds 8 bytes to the document object (64 → 72 bytes). Other inputs and larger edits can require more memory.</p>
+<p><a href="data/follow-up-heap.csv" download>All allocation samples (CSV)</a></p></details>
+<details class="study" id="follow-speed"><summary>Earlier runtime sweep · 252 comparisons across three formats</summary>
+<p>This table predates the <a href="#flex-read">FlexBuffers reader update</a>. Its +3.8% typed reuse result did not repeat. The updated reader took 16.1% less time than the build measured here.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Follow-up CPU time change across 14 workloads"><table class="input-study"><thead><tr><th scope="col">Format and model</th><th scope="col">Fresh read</th><th scope="col">After reset</th><th scope="col">Fresh output</th></tr></thead><tbody>
+<tr><th scope="row">BSON · Typed</th><td>−7.1%</td><td>−8.9%</td><td>+0.9%</td></tr>
+<tr><th scope="row">BSON · DOM</th><td>−13.2%</td><td>−14.0%</td><td>+1.2%</td></tr>
+<tr><th scope="row">FlexBuffers · Typed</th><td>+0.8%</td><td>+3.8%</td><td>−0.3%</td></tr>
+<tr><th scope="row">FlexBuffers · DOM</th><td>−2.8%</td><td>+0.8%</td><td>−0.5%</td></tr>
+<tr><th scope="row">JSON · Typed</th><td>−0.6%</td><td>−2.5%</td><td>−0.7%</td></tr>
+<tr><th scope="row">JSON · DOM</th><td>−0.5%</td><td>+0.7%</td><td>−0.4%</td></tr>
+</tbody></table></div>
+<p>Each cell is the geometric mean of current / prior CPU time across 14 workloads, expressed as a change. Negative values mean less time. We pair the two builds by seed, divide the medians of five repetitions and take the median ratio per distinct input, then per workload. Fresh output means a new string for each timed write using a prepared model. The first BSON fresh run overlapped with compilation and showed substantial timing drift. This table uses the repeat with the build order reversed, after the builds finished. The CSV includes both runs.</p>
+<h3>Checking slower cases</h3><p>We repeated each operation that took at least 10.0% longer in the sweep, rounded to one decimal place. We reversed the build order and used five repetitions at 18 ms per seed. The final column counts slower seeds in the repeat.</p><div class="table-scroll" role="region" tabindex="0" aria-label="Repeats of slower operations"><table class="input-study"><thead><tr><th scope="col">Workload</th><th scope="col">Operation</th><th scope="col">Sweep</th><th scope="col">Repeat</th><th scope="col">Slower seeds</th></tr></thead><tbody>
+<tr><th scope="row">JSON · long-unicode</th><td>DOM after reset</td><td>+10.0%</td><td>+0.4%</td><td>4 of 7</td></tr>
+<tr><th scope="row">JSON · mixed-types</th><td>DOM after reset</td><td>+10.8%</td><td>+1.4%</td><td>4 of 7</td></tr>
+</tbody></table></div>
+<p><a href="data/follow-up-times.csv" download>Matched timings and controls (CSV)</a></p></details>
+<details class="study" id="follow-compile"><summary>Compile time · 132 C++20 compiler runs</summary>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Follow-up compile time and resources"><table class="input-study"><thead><tr><th scope="col">Workload</th><th scope="col">Prior CPU</th><th scope="col">Current CPU</th><th scope="col">CPU Δ</th><th scope="col">Wall Δ</th><th scope="col">RSS Δ</th><th scope="col">Object Δ</th></tr></thead><tbody>
+<tr><th scope="row">Schema · syntax</th><td>2.169 s</td><td>2.215 s</td><td>+2.1%</td><td>+2.7%</td><td>+0.1%</td><td>—</td></tr>
+<tr><th scope="row">Schema · plain</th><td>3.262 s</td><td>3.398 s</td><td>+4.2%</td><td>+6.6%</td><td>+0.2%</td><td>+0.1%</td></tr>
+<tr><th scope="row">Schema · debug</th><td>3.636 s</td><td>3.658 s</td><td>+0.6%</td><td>−1.0%</td><td>0.0%</td><td>+0.1%</td></tr>
+<tr><th scope="row">Schema · release</th><td>6.673 s</td><td>6.403 s</td><td>−4.0%</td><td>−9.0%</td><td>+0.4%</td><td>0.0%</td></tr>
+<tr><th scope="row">JSON</th><td>3.067 s</td><td>2.800 s</td><td>−8.7%</td><td>+2.0%</td><td>−6.8%</td><td>−26.3%</td></tr>
+<tr><th scope="row">MessagePack</th><td>2.194 s</td><td>2.220 s</td><td>+1.2%</td><td>+1.6%</td><td>−0.1%</td><td>+0.1%</td></tr>
+<tr><th scope="row">CBOR</th><td>2.245 s</td><td>2.231 s</td><td>−0.6%</td><td>−1.8%</td><td>−0.1%</td><td>+0.1%</td></tr>
+<tr><th scope="row">BSON</th><td>2.261 s</td><td>2.281 s</td><td>+0.9%</td><td>+12.4%</td><td>+0.2%</td><td>0.0%</td></tr>
+<tr><th scope="row">FlexBuffers</th><td>2.264 s</td><td>2.322 s</td><td>+2.6%</td><td>+1.9%</td><td>+0.8%</td><td>+3.7%</td></tr>
+<tr><th scope="row">TOML</th><td>4.010 s</td><td>3.914 s</td><td>−2.4%</td><td>−7.3%</td><td>−0.3%</td><td>0.0%</td></tr>
+<tr><th scope="row">YAML</th><td>3.629 s</td><td>3.551 s</td><td>−2.2%</td><td>+10.1%</td><td>+0.2%</td><td>0.0%</td></tr>
+</tbody></table></div>
+<p>Each row uses six alternating pairs. CPU time includes user and system time. Wall time includes scheduling delays, and other builds were active on this host. RSS is peak compiler memory. Schema rows use five decoders. Each format compiles one reader and writer at <code>-O3 -DNDEBUG</code>. Linking is excluded. These compiler samples use headers <code>ca5f29e5bdd8</code>, before a change to the integer type of a compile-time constant in the FlexBuffers writer. Rebuilding produced identical FlexBuffers timing and allocation binaries.</p>
+<p><a href="data/follow-up-compile.csv" download>Compiler runs, flags and hashes (CSV)</a></p></details>
+<p class="matrix-note">Apple M3 Max · macOS · Clang 21.1.8 · C++23 <code>-O3</code> · 19 Dec 2026. For the three-format sweep, header SHA-256 prefixes on <code>bb64639</code> are <code>2ec55c97e2e0</code> (original), <code>f33f4a4d62c2</code> (prior full run, including reuse) and <code>1c3bf45e63b0</code> (before the latest FlexBuffers read changes). The timing CSV labels these builds <code>old</code>, <code>start</code> and <code>result</code>. The comparison matrix above and the tables below this section cover the prior full run.</p>
+<p class="matrix-note">The two focused checks use seven seeds and two rounds with five repetitions per build, 25 ms minimum per repetition. We rotate build order. Times are medians of the 14 group medians. Changes use the median of matched ratios. The three-format sweep uses one round at 9 ms. The BSON reuse and JSON sweeps overlapped with compiler measurements. The capacity switch uses a monotonic clock and 1,200 reads per sample. The placement test uses the same timing protocol as the focused checks. The CSV also includes an exploratory scan of 16 function offsets in bytes within a page, using one seed and three repetitions at 18 ms.</p>
+<p><a href="data/follow-up-times.csv" download>Times (CSV)</a> · <a href="data/follow-up-heap.csv" download>Heap (CSV)</a> · <a href="data/follow-up-compile.csv" download>Compilation (CSV)</a></p>
+</details>
+<details class="study" id="revision"><summary>Document reuse · CPU time and heap allocations</summary>
+<p>Both builds use HOSQ <code>bb64639</code> with local changes on 2026-12-19. Patch hashes start with <code>9a25a82eff04</code> before this pass and <code>50420e8e6741</code> after it. For fresh and reused documents, we alternated the two builds by format and seed. Each pair used the same arguments, compiler flags, inputs and repetitions. We reran the entire TOML comparison after aligning the writer’s output pointers. The other six formats do not include that header.</p>
+<p>Each row covers 7 formats × 14 workloads with default validation. CPU change uses the geometric mean of after/before times. Negative values mean less time. Calls and bytes sum the workload medians.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Changes in default HOSQ CPU time and allocation requests">
+<table class="input-study"><thead><tr><th scope="col" rowspan="2">Operation</th><th scope="col" rowspan="2">CPU time</th><th scope="colgroup" colspan="2">Calls</th><th scope="colgroup" colspan="2">Bytes requested</th></tr>
+<tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row">Typed · fresh read</th><td>-2.1%</td><td>571</td><td>385</td><td>155,454,264</td><td>136,077,432</td></tr><tr><th scope="row">DOM · fresh read</th><td>+0.3%</td><td>194</td><td>194</td><td>171,694,936</td><td>171,082,488</td></tr><tr><th scope="row">Typed · read after reset</th><td>-1.7%</td><td>7</td><td>0</td><td>14,880</td><td>0</td></tr><tr><th scope="row">DOM · read after reset</th><td>+0.4%</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Typed · fresh write</th><td>-4.1%</td><td>288</td><td>137</td><td>119,969,144</td><td>82,621,336</td></tr><tr><th scope="row">DOM · fresh write</th><td>-0.2%</td><td>126</td><td>116</td><td>118,857,880</td><td>87,589,392</td></tr></tbody></table></div>
+<p>Across all 392 fresh reads and writes, CPU time changed by -1.5%. The 560 other library comparisons changed by +0.2% in aggregate, so small shifts can reflect run-to-run variation.</p>
+<h3 id="cpu-by-format">CPU time by format</h3>
+<p>Each cell gives equal weight to all 14 workloads. Negative values mean the new build took less CPU time.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Change in CPU time by format and operation">
+<table class="summary-matrix"><thead><tr><th scope="col" rowspan="2">Format</th><th scope="colgroup" colspan="2">Fresh read</th><th scope="colgroup" colspan="2">Read after reset</th><th scope="colgroup" colspan="2">Fresh write</th></tr>
+<tr><th scope="col">Typed</th><th scope="col">DOM</th><th scope="col">Typed</th><th scope="col">DOM</th><th scope="col">Typed</th><th scope="col">DOM</th></tr></thead><tbody><tr><th scope="row">JSON</th><td>-0.9%</td><td>+0.8%</td><td>0.0%</td><td>+1.5%</td><td>+1.4%</td><td>+1.1%</td></tr><tr><th scope="row">TOML</th><td>-1.7%</td><td>+0.4%</td><td>-1.1%</td><td>-0.7%</td><td>+0.1%</td><td>+0.1%</td></tr><tr><th scope="row">YAML</th><td>-4.2%</td><td>-1.1%</td><td>-2.6%</td><td>+0.6%</td><td>-2.5%</td><td>+0.2%</td></tr><tr><th scope="row">MessagePack</th><td>-1.4%</td><td>-0.4%</td><td>-2.6%</td><td>+0.7%</td><td>-0.8%</td><td>+1.2%</td></tr><tr><th scope="row">CBOR</th><td>-2.3%</td><td>0.0%</td><td>-2.4%</td><td>-1.0%</td><td>-1.7%</td><td>-0.5%</td></tr><tr><th scope="row">BSON</th><td>-1.4%</td><td>+0.7%</td><td>-1.4%</td><td>+1.4%</td><td>-3.0%</td><td>-1.2%</td></tr><tr><th scope="row">FlexBuffers</th><td>-2.4%</td><td>+1.5%</td><td>-1.5%</td><td>+0.1%</td><td>-20.5%</td><td>-2.4%</td></tr></tbody></table></div>
+<p>For the 196 reuse comparisons we alternated builds by format and seed. Each iteration calls <code>reset()</code>, copies the same input with <code>assign()</code>, then parses it. The timer excludes the initial read, final verification and destruction. The <a href="#heap">allocation probe</a> runs separately.</p>
+<p><a href="data/build-comparison.csv" download>All 588 comparisons (CSV)</a> · <a href="data/reuse.csv" download>8,232 reuse samples (CSV)</a></p></details>
+<details class="study" id="recheck"><summary>Slower cases · 5 follow-up checks</summary>
+<p>The <a href="#follow-up">earlier checks</a> revisit the BSON and FlexBuffers results after further reader changes.</p>
+<p>We repeated every default operation that took at least 10% longer in the full suite. We alternated the two builds by seed and format, using the same command arguments for each pair and three repetitions per input with a 10 ms minimum. These isolated runs leave the full-suite results unchanged.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Targeted follow-up timings"><table class="input-study"><thead><tr><th scope="col">Workload</th><th scope="col">Operation</th><th scope="col">Full suite</th><th scope="col">Recheck</th><th scope="col">Slower seeds</th></tr></thead><tbody><tr><th scope="row">BSON · <a href="translation-map-read.html">translation-map</a></th><td>Typed read after reset</td><td>+13.2%</td><td>+14.0%</td><td>5 of 7</td></tr><tr><th scope="row">FlexBuffers · <a href="natural-earth-read.html">natural-earth</a></th><td>DOM read</td><td>+10.0%</td><td>+7.7%</td><td>6 of 7</td></tr><tr><th scope="row">BSON · <a href="translation-map-read.html">translation-map</a></th><td>DOM read after reset</td><td>+10.2%</td><td>+6.2%</td><td>4 of 7</td></tr><tr><th scope="row">TOML · <a href="long-ascii-write.html">long-ascii</a></th><td>Typed write</td><td>+15.8%</td><td>-0.6%</td><td>3 of 7</td></tr><tr><th scope="row">YAML · <a href="translation-map-read.html">translation-map</a></th><td>Typed read</td><td>+21.0%</td><td>-4.1%</td><td>1 of 7</td></tr></tbody></table></div>
+<p>The recheck column gives the median of seven per-seed changes in CPU time. The last column counts seeds where the new build took longer. <a href="data/recheck.csv" download>Paired times by seed (CSV)</a></p></details>
+<details class="study" id="compile"><summary>Compile time and memory · C++20</summary>
+<p>See also the <a href="#follow-compile">later compiler runs</a> with the simplified JSON fallback.</p>
+<p>One translation unit instantiates five decoders for nested schemas. Each cell shows the median of 6 runs per build with clang version 21.1.8. Lower is better.</p>
+<p>Wall time includes waiting for the CPU. Other work on the machine can affect it. CPU time adds the compiler’s user and system time. Both measurements exclude linking.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Compile time, peak compiler memory and object size">
+<table class="input-study"><thead><tr><th scope="col" rowspan="2">Flags</th><th scope="colgroup" colspan="3">Wall time (s)</th><th scope="colgroup" colspan="3">CPU time (s)</th><th scope="colgroup" colspan="2">Peak RSS (MiB)</th><th scope="colgroup" colspan="2">Object (MiB)</th></tr>
+<tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody><tr><th scope="row">Syntax only</th><td>2.56</td><td>3.02</td><td>+18.0%</td><td>2.44</td><td>2.47</td><td>+1.1%</td><td>337</td><td>321</td><td>—</td><td>—</td></tr><tr><th scope="row">-O0</th><td>5.22</td><td>5.39</td><td>+3.3%</td><td>3.94</td><td>3.89</td><td>-1.1%</td><td>406</td><td>388</td><td>2.94</td><td>2.39</td></tr><tr><th scope="row">-O0 -g</th><td>6.23</td><td>5.83</td><td>-6.5%</td><td>4.63</td><td>4.46</td><td>-3.6%</td><td>499</td><td>472</td><td>10.90</td><td>8.48</td></tr><tr><th scope="row">-O3 -DNDEBUG</th><td>8.58</td><td>8.92</td><td>+4.0%</td><td>7.96</td><td>7.89</td><td>-0.8%</td><td>486</td><td>462</td><td>0.49</td><td>0.49</td></tr></tbody></table></div>
+
+<p>We warmed the file cache with a syntax check for each build, then ran one compiler at a time, alternating the order by round. RSS measures compiler memory. The object size includes debug information under <code>-g</code>. Syntax checks emit no object file.</p>
+<p><a href="data/compile.csv" download>Download 48 compiler runs, flags and hashes (CSV)</a> · <a href="https://github.com/gen740/hosq-bench/blob/5b4d024/studies/compile_time/decode_schema.cc">Schema source</a></p>
+<h3>Compile one reader and writer</h3>
+<p>Each row compiles a separate C++20 translation unit at <code>-O3 -DNDEBUG</code>. The same three-field <code>User</code> schema reads a name, a list of roles and an active flag that defaults to true, then writes the document in the same format. Times exclude linking and execution.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Compile time, peak compiler memory and object size">
+<table class="input-study"><thead><tr><th scope="col" rowspan="2">Format</th><th scope="colgroup" colspan="3">Wall time (s)</th><th scope="colgroup" colspan="3">CPU time (s)</th><th scope="colgroup" colspan="2">Peak RSS (MiB)</th><th scope="colgroup" colspan="2">Object (MiB)</th></tr>
+<tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody><tr><th scope="row">JSON</th><td>3.69</td><td>4.15</td><td>+12.6%</td><td>3.63</td><td>4.05</td><td>+11.6%</td><td>316</td><td>316</td><td>0.24</td><td>0.24</td></tr><tr><th scope="row">MessagePack</th><td>2.08</td><td>1.96</td><td>-5.8%</td><td>2.04</td><td>1.94</td><td>-4.7%</td><td>266</td><td>266</td><td>0.09</td><td>0.10</td></tr><tr><th scope="row">CBOR</th><td>1.90</td><td>1.90</td><td>+0.2%</td><td>1.88</td><td>1.89</td><td>+0.3%</td><td>268</td><td>268</td><td>0.10</td><td>0.10</td></tr><tr><th scope="row">BSON</th><td>2.00</td><td>1.99</td><td>-0.5%</td><td>1.98</td><td>1.96</td><td>-1.0%</td><td>268</td><td>267</td><td>0.12</td><td>0.12</td></tr><tr><th scope="row">FlexBuffers</th><td>1.92</td><td>1.87</td><td>-2.4%</td><td>1.91</td><td>1.86</td><td>-2.4%</td><td>267</td><td>268</td><td>0.12</td><td>0.12</td></tr><tr><th scope="row">TOML</th><td>2.83</td><td>2.96</td><td>+4.4%</td><td>2.82</td><td>2.94</td><td>+4.3%</td><td>315</td><td>318</td><td>0.21</td><td>0.21</td></tr><tr><th scope="row">YAML</th><td>2.65</td><td>2.69</td><td>+1.7%</td><td>2.64</td><td>2.69</td><td>+1.7%</td><td>304</td><td>304</td><td>0.21</td><td>0.21</td></tr></tbody></table></div>
+
+<p><a href="data/compile-formats.csv" download>Download 84 compiler runs, flags and hashes (CSV)</a> · <a href="data/round_trip.cc" download>Example source (C++)</a></p></details>
+<details class="study" id="json-changes"><summary>JSON reads vs bb64639 · Typed 1.09× · DOM 1.03×</summary>
+<p>Median CPU time in µs per fresh read. Each speedup divides the baseline time by the local build time. Above 1× is faster. The summary uses the geometric mean across 14 workloads.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Fresh JSON reads before and after local changes">
+<table class="input-study"><thead><tr><th scope="col" rowspan="2">Workload</th><th scope="colgroup" colspan="3">Typed · suite</th><th scope="colgroup" colspan="3">DOM · parser comparison</th></tr>
+<tr><th scope="col">Base</th><th scope="col">Local</th><th scope="col">Speedup</th><th scope="col">Base</th><th scope="col">Local</th><th scope="col">Speedup</th></tr></thead><tbody>
+<tr><th scope="row"><a href="service-config-read.html">service-config</a></th><td>0.1276</td><td>0.1216</td><td>1.05×</td><td>0.1462</td><td>0.1079</td><td>1.36×</td></tr>
+<tr><th scope="row"><a href="station-window-read.html">station-window</a></th><td>17.44</td><td>16.88</td><td>1.03×</td><td>17.29</td><td>15.02</td><td>1.15×</td></tr>
+<tr><th scope="row"><a href="order-ledger-read.html">order-ledger</a></th><td>14.31</td><td>14</td><td>1.02×</td><td>14.28</td><td>15.12</td><td>0.94×</td></tr>
+<tr><th scope="row"><a href="translation-map-read.html">translation-map</a></th><td>1.216</td><td>1.094</td><td>1.11×</td><td>0.5375</td><td>0.448</td><td>1.20×</td></tr>
+<tr><th scope="row"><a href="route-network-read.html">route-network</a></th><td>5.24</td><td>5.29</td><td>0.99×</td><td>3.77</td><td>3.738</td><td>1.01×</td></tr>
+<tr><th scope="row"><a href="natural-earth-read.html">natural-earth</a></th><td>1171</td><td>1084</td><td>1.08×</td><td>881.7</td><td>871.6</td><td>1.01×</td></tr>
+<tr><th scope="row"><a href="geonames-read.html">geonames</a></th><td>1619</td><td>1578</td><td>1.03×</td><td>1484</td><td>1480</td><td>1.00×</td></tr>
+<tr><th scope="row"><a href="mixed-types-read.html">mixed-types</a></th><td>52.22</td><td>52.76</td><td>0.99×</td><td>54.21</td><td>53.66</td><td>1.01×</td></tr>
+<tr><th scope="row"><a href="sparse-short-read.html">sparse-short</a></th><td>28.84</td><td>28.55</td><td>1.01×</td><td>33.22</td><td>33.52</td><td>0.99×</td></tr>
+<tr><th scope="row"><a href="long-mixed64-read.html">long-mixed64</a></th><td>155.7</td><td>147.8</td><td>1.05×</td><td>139.5</td><td>136.7</td><td>1.02×</td></tr>
+<tr><th scope="row"><a href="escaped-text-read.html">escaped-text</a></th><td>398.8</td><td>217.7</td><td>1.83×</td><td>119.2</td><td>121.3</td><td>0.98×</td></tr>
+<tr><th scope="row"><a href="long-ascii-read.html">long-ascii</a></th><td>169.4</td><td>152.5</td><td>1.11×</td><td>162.4</td><td>170.1</td><td>0.95×</td></tr>
+<tr><th scope="row"><a href="long-escaped-read.html">long-escaped</a></th><td>917.1</td><td>712.6</td><td>1.29×</td><td>322.9</td><td>334.1</td><td>0.97×</td></tr>
+<tr><th scope="row"><a href="long-unicode-read.html">long-unicode</a></th><td>250.4</td><td>265.9</td><td>0.94×</td><td>267.3</td><td>277.6</td><td>0.96×</td></tr>
+</tbody></table></div>
+<p>Both runs used the same Apple M3 Max, inputs, seeds and repetition counts. The baseline and local builds ran separately, so small changes may reflect run-to-run variation. <a href="data/json-changes.csv" download>Download timings (CSV)</a></p>
+</details>
+<details class="study" id="heap"><summary>Heap allocations before the FlexBuffers writer update</summary>
+<p>See the <a href="#follow-heap">new allocation counts</a> for the updated FlexBuffers writer. After <code>reset()</code>, <strong>686 of 686 Typed reads</strong> and <strong>686 of 686 DOM reads</strong> needed no new heap allocations. Each row sums one operation per standard workload. Cells show requested bytes and allocation calls with default HOSQ settings on ARM64. The CSV files below give the byte counts for this build.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Heap allocation requests by format">
+<table class="summary-matrix"><thead><tr><th scope="col" rowspan="2">Format</th><th scope="colgroup" colspan="2">Fresh read</th><th scope="colgroup" colspan="2">Read after reset</th><th scope="colgroup" colspan="2">Fresh write</th><th scope="colgroup" colspan="2">Write after clear</th></tr>
+<tr><th scope="col">Typed</th><th scope="col">DOM</th><th scope="col">Typed</th><th scope="col">DOM</th><th scope="col">Typed</th><th scope="col">DOM</th><th scope="col">Typed</th><th scope="col">DOM</th></tr></thead><tbody><tr><th scope="row">JSON</th><td>16.76 MB<small>60 calls</small></td><td>21.77 MB<small>26 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>11.23 MB<small>14 calls</small></td><td>11.23 MB<small>14 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td></tr><tr><th scope="row">TOML</th><td>17.15 MB<small>57 calls</small></td><td>22.24 MB<small>26 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>11.82 MB<small>14 calls</small></td><td>11.82 MB<small>14 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td></tr><tr><th scope="row">YAML</th><td>41.86 MB<small>73 calls</small></td><td>22.94 MB<small>38 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>14.59 MB<small>14 calls</small></td><td>15.21 MB<small>14 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td></tr><tr><th scope="row">MessagePack</th><td>14.13 MB<small>49 calls</small></td><td>25.48 MB<small>26 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>9.92 MB<small>14 calls</small></td><td>14.72 MB<small>14 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td></tr><tr><th scope="row">CBOR</th><td>14.13 MB<small>49 calls</small></td><td>25.49 MB<small>26 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>10.46 MB<small>14 calls</small></td><td>9.92 MB<small>14 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td></tr><tr><th scope="row">BSON</th><td>15.92 MB<small>49 calls</small></td><td>25.14 MB<small>26 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>11.70 MB<small>14 calls</small></td><td>11.71 MB<small>14 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td></tr><tr><th scope="row">FlexBuffers</th><td>16.12 MB<small>48 calls</small></td><td>28.02 MB<small>26 calls</small></td><td>0 B<small>0 calls</small></td><td>0 B<small>0 calls</small></td><td>12.90 MB<small>53 calls</small></td><td>12.99 MB<small>32 calls</small></td><td>0.80 MB<small>36 calls</small></td><td>0.90 MB<small>18 calls</small></td></tr></tbody></table></div>
+<p class="matrix-note">We count C++ <code>new</code> and <code>new[]</code> requests, including aligned allocations, in a separate run. Each read copies the input. Reuse starts with a document that has already parsed the same bytes, then counts <code>reset()</code>, <code>assign()</code> and parsing together. Its existing capacity remains allocated. Larger or different inputs may need more space.</p>
+<p class="matrix-note">Fresh writes start from a prepared model and use a new output string. We take the median per distinct input, then the median across inputs for each workload. Totals exclude the source buffer, allocator overhead and stack space. Requested bytes include temporary buffers and differ from peak memory. 1 MB = 1,000,000 bytes.</p><p class="matrix-note">After <code>clear()</code>, 588 of 686 Typed and 595 of 686 DOM writes made no allocation requests. Each call builds a new writer around the same output string and counts temporary buffers. We check that both encodings produce identical bytes. Only FlexBuffers allocated after clearing the output. Its writer can grow a stack of pending values and use temporary storage to sort map keys.</p>
+<p><a href="https://github.com/gen740/hosq-bench/blob/752b0ac788b911fa87d730055c3e726f57f6b37c/docs/data/heap.csv">Fresh reads, reads after reset and fresh writes (CSV)</a> · <a href="https://github.com/gen740/hosq-bench/blob/752b0ac788b911fa87d730055c3e726f57f6b37c/docs/data/write-reuse.csv">Writes after clear (CSV)</a> · <a href="index.html#json-heap">Compare JSON with Glaze and yyjson</a></p></details>
+    </main>
+    <aside class="outline"><nav aria-label="On this page"><p class="nav-label">On this page</p>
+      <ul><li><a href="#history">Overview</a></li>
+<li><a href="#reader-sweep">Reader update</a></li>
+<li><a href="#reader-cases">Workloads</a></li>
+<li><a href="#reader-checks">Slower cases</a></li>
+<li><a href="#reader-heap">Heap</a></li>
+<li><a href="#reader-compile">Compile time</a></li>
+<li><a href="#reader-method">Method</a></li>
+<li><a href="#earlier">Earlier experiments</a></li></ul>
+    </nav></aside>
+  </div>
+  <script src="platform.js?v=2"></script>
+</body>
+</html>

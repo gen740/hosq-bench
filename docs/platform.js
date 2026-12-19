@@ -9,11 +9,21 @@ function syncPlatform() {
 }
 function showSection() {
   const target = document.getElementById(location.hash.slice(1));
-  const section = target?.closest("details.study");
-  if (section && !section.open) {
-    section.open = true;
-    target.scrollIntoView();
+  // Preserve links to the experiments that moved off the ARM64 overview.
+  const archive = document.querySelector('a[href="history.html"]');
+  const historical = /^#(reader-|follow-|flex-read$|revision$|cpu-by-format$|recheck$|compile$|json-changes$)/;
+  if (!target && archive && historical.test(location.hash)) {
+    location.replace(archive.href + location.hash);
+    return;
   }
+  let expanded = false;
+  for (let section = target?.closest("details"); section; section = section.parentElement.closest("details")) {
+    if (!section.open) {
+      section.open = true;
+      expanded = true;
+    }
+  }
+  if (expanded) target.scrollIntoView();
   syncPlatform();
 }
 window.addEventListener("DOMContentLoaded", showSection);

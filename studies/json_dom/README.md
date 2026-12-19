@@ -62,8 +62,8 @@ python3 tools/publish_docs.py "$REPORT" --platform "your platform and compiler" 
 
 The defaults use seven seeds and three repetitions with random interleaving.
 Pass `--seeds`, `--repetitions` and `--min-time` to both runs for other settings.
-The published Apple M3 Max build used Nix Clang 21.1.8 and
-`-mmacosx-version-min=26.0` throughout. The publisher also accepts a
+The 2026-12-20 Apple M3 Max run used Nix Clang 21.1.8 with
+`-mcpu=apple-m3 -mmacosx-version-min=14.0`. The publisher also accepts a
 format report without either supplemental CSV and then omits this study.
 
 ### Two-platform publication

@@ -40,6 +40,75 @@ For the ARM64 and x86-64 switch, generate one complete report per host
 and follow [two-platform publication](../studies/json_dom/README.md#two-platform-publication).
 The selected architecture applies to both operations and all workload pages.
 
+The [revision history](../docs/history.html) keeps earlier paired comparisons
+separate from the latest cross-library run. Regenerating the overview preserves
+that page. Include the measured HOSQ revision in `--platform`. To reproduce
+the pinned build, start with `./setup.sh --pinned suite heap`.
+
+## JSON lookup and memory
+
+The optional lookup report measures access to an existing JSON DOM separately
+from serialization. Run this after the timing suite and before publishing.
+
+```sh
+./setup.sh hosq_bench_dom
+build/bench/hosq_bench_dom --benchmark_repetitions=5 --benchmark_min_time=0.10s \
+  --benchmark_enable_random_interleaving=true --benchmark_out_format=json \
+  --benchmark_out=./build/bench-report/lookup.json
+```
+
+If the report also includes a separate [JSON memory probe](../docs/data/json-heap.csv),
+the publisher checks all five models for every workload and seed. It matches
+the input sizes, HOSQ call counts and requested bytes against the fresh reads in
+`heap.csv`. It reports live bytes at the end of parsing and the high-water mark
+during parsing. The C++ allocation counter below only measures calls and total
+requested bytes.
+
+## Include heap measurements
+
+After completing the timing run, use the same checkout, build configuration
+and fixture directory for a separate allocation run. Publish the report
+after collecting the allocation samples.
+
+```sh
+cmake --build build/bench --target heap
+python3 studies/heap/collect.py build/bench ./build/bench-report
+```
+
+To count allocations when reusing the output string, run the same collector
+a second time with `--reuse-output`. It writes `write-reuse.csv` next to
+`heap.csv`. The warm-up prepares the document and fills the output once. The
+probe counts `clear()` and a second `dump` with that same document and string.
+Each call constructs a writer. FlexBuffers can reuse the document's scratch
+blocks for pending values and key sorting. The probe compares both outputs
+byte for byte after counting.
+The extra samples appear in the allocation tables. The paired timing table
+uses fresh writes only.
+
+```sh
+python3 studies/heap/collect.py build/bench ./build/bench-report --reuse-output
+```
+
+The collector matches each seed, wire fingerprint and input size against
+the timing run. It writes `heap.csv` only after validating all samples.
+The publisher automatically includes this CSV when present.
+
+The heap binaries use the same case registrations with an alternate
+[case adapter](../studies/heap/case.hh). They count calls and requested
+bytes for global C++ allocations on the benchmark thread. The counters
+include scalar, array and aligned allocations. They exclude the original
+input, verification, allocator rounding, metadata and direct C allocations.
+HOSQ uses the default validation policy for each format. Fresh reads
+include the copy into a new document. A reused document is warmed up once
+on the same input. The counter covers reset, assign and parse. The
+result digest is checked outside the counter. The fresh-write allocation probe uses
+a newly parsed document and a fresh output string. Verification runs on a
+separate document so it cannot warm the measured writer's storage. In the
+timing suite, each fresh write starts a new output string but uses the same
+prepared model across iterations. Allocation counts include temporary
+storage. A zero count on reuse still requires the capacity retained by the
+document and, for repeated writes, the output string.
+
 ## Reading the report
 
 The report retains the raw samples by format and seed, writes `summary.csv`,
@@ -151,3 +220,68 @@ other five formats. This aligns UTF-8 work for the tested text paths without
 implying identical semantics on all inputs. HOSQ copies input into its
 document and Glaze reads directly. The translation dictionary uses
 `MappingValue` in HOSQ and `std::map` in Glaze.
+
+## Compare two fresh builds
+
+Point both builds at the same fixtures. To alternate the two builds by
+format and seed, include the earlier binary and report directories in the run.
+
+```sh
+python3 tools/report.py build/bench build/bench-report --before build/before build/before-report \
+  --seeds 7 --repetitions 3 --min-time=0.005s
+```
+
+Each pair uses the same arguments. The runner checks the input fingerprints
+and lengths, then writes a separate summary and raw measurements for each build.
+
+## Time document reuse
+
+To compare two configured HOSQ builds, point each one at the same fixture
+directory. Build the optional reuse targets and supply a completed fresh report.
+
+```sh
+cmake --build build/before --target reuse
+cmake --build build/bench --target reuse
+python3 studies/reuse/compare.py build/before build/bench ./build/bench-report --min-time=0.005s
+```
+
+The two builds alternate order by format and seed. The runner checks the
+input fingerprints and lengths against the fresh suite, uses its repetition
+count and writes raw runs in `reuse/` and per-repetition times in `reuse.csv`.
+Each iteration resets the warmed document, copies the input and parses it.
+The timer excludes initial construction, result verification and final
+destruction. The reuse executable uses the default HOSQ readers without
+allocation counters.
+
+To include the paired table, collect heap data in both reports, use the
+same compiler, flags and minimum time for both runs, then pass
+`--before-report ./build/before-report` to `tools/publish_docs.py`.
+The publisher matches input fingerprints, sizes and repetition counts
+and keeps the paired results separate from the fresh comparison matrix.
+
+## Compare compiler resource usage
+
+On macOS or Linux, use the same two include trees with the
+[compile-time workload](../studies/compile_time/README.md).
+
+```sh
+python3 studies/compile_time/compare.py path/to/before/include path/to/after/include ./build/bench-report --compiler clang++
+```
+
+Pass one `--flag=-option` per extra common compiler option. This runner
+checks each tree before and after timing and saves `compile.csv`. It uses
+three alternating rounds for each set of flags, with one syntax check per
+tree for warm-up. Keep other builds and timed programs idle during the run.
+
+Add `--formats` to also compile [round_trip.cc](../studies/compile_time/round_trip.cc)
+for each of the seven formats. Each translation unit includes the selected
+reader and writer and instantiates the same three-field schema. The runner
+warms the headers for each format, alternates the two builds for three
+rounds at `-O3 -DNDEBUG`, and saves 42 measurements in `compile-formats.csv`.
+Both compiler tables measure compilation only and exclude linking.
+
+Repeat the same compiler command with `--append` to collect three more
+rounds and reverse the starting order. The script checks the sources,
+header trees, compiler, flags and previous rounds before it starts. The
+HTML uses the median across all rounds for each build and workload. Keep
+`--formats` consistent between batches.

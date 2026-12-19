@@ -91,6 +91,8 @@ if(NOT APPLE)
 endif()
 
 add_custom_target(suite)
+add_custom_target(heap)
+add_custom_target(reuse)
 function(add_hosq_format_bench format)
   set(target "hosq_bench_${format}")
   add_library(${target}_dependencies INTERFACE)
@@ -142,6 +144,21 @@ int main(int argc, char** argv) {
   set_target_properties(${target} PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 4)
   target_compile_definitions(${target} PRIVATE HOSQ_BENCH_COMBINED)
   target_link_libraries(${target} PRIVATE ${target}_dependencies)
+
+  # Reuse the same input loaders and codecs, but keep counters out of timed binaries.
+  configure_file(studies/heap/main.cc.in "${format}_heap.cc" @ONLY)
+  add_executable(heap_${format} EXCLUDE_FROM_ALL
+    "${CMAKE_CURRENT_BINARY_DIR}/${format}_heap.cc" studies/heap/counter.cc ${mains})
+  add_executable(reuse_${format} EXCLUDE_FROM_ALL
+    "${CMAKE_CURRENT_BINARY_DIR}/${format}_suite.cc" ${mains})
+  foreach(study IN ITEMS heap reuse)
+    set(exe "${study}_${format}")
+    add_dependencies(${study} ${exe})
+    set_target_properties(${exe} PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 4)
+    target_compile_definitions(${exe} PRIVATE HOSQ_BENCH_COMBINED)
+    target_include_directories(${exe} BEFORE PRIVATE studies/${study})
+    target_link_libraries(${exe} PRIVATE ${target}_dependencies)
+  endforeach()
 endfunction()
 
 get_filename_component(YYJSON_INCLUDE "${YYJSON_SOURCE}" DIRECTORY)
