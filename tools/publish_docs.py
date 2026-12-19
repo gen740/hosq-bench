@@ -365,6 +365,67 @@ def writer_study(times):
 <p><strong>UTF-8 differs.</strong> The yyjson writer preserved the byte in plain strings but not in the quoted cases. We prepared its test DOM with invalid Unicode allowed for this probe only. toml++ escaped a malformed byte as <code>\u00FF</code>. The JSON and TOML library columns show default writer timings for context. Neither is a validation-matched comparison. <a href="https://gen740.github.io/hosq/api.html#writer-utf8">Configure the writer →</a></p></details>'''
 
 
+def dom_lookup(report, site):
+    """Publish the optional JSON lookup run separately from serialization times."""
+    path = report / "lookup.json"
+    if not path.exists():
+        return ""
+    operations = {
+        "build": "Build and destroy",
+        "lookup/first": "First row",
+        "lookup/last": "Last row",
+        "lookup/dispersed_32": "32 lookups",
+        "build_and_lookup_32": "Build, 32 lookups and destroy",
+        "process/sum_32": "Sum 32 counts",
+        "input_to_sum_32": "Build and sum 32 counts",
+    }
+    models = ("HosqDom", "yyjson", "yyjson_row_index")
+    results = json.loads(path.read_text())["benchmarks"]
+    if not results:
+        raise ValueError(f"No lookup measurements in {path}")
+    reps = results[0]["repetitions"]
+    expected = {(op, lib, i) for op in operations for lib in models for i in range(reps)
+                if lib != "yyjson_row_index" or op in ("process/sum_32", "input_to_sum_32")}
+    samples, times = [], {}
+    for row in results:
+        if row.get("error_occurred"):
+            raise ValueError(f"Lookup failed in {path}")
+        if row["run_type"] != "iteration":
+            continue
+        op, lib = row["run_name"].rsplit("/", 1)
+        index = row["repetition_index"]
+        ns = row["cpu_time"] * UNITS[row["time_unit"]] * 1000
+        if not (0 < ns < math.inf and row["iterations"] > 0 and row["repetitions"] == reps):
+            raise ValueError(f"Invalid lookup measurement in {path}")
+        if (op, lib, index) not in expected:
+            raise ValueError(f"Duplicate or unexpected lookup measurement {op}/{lib}/{index}")
+        expected.remove((op, lib, index))
+        samples.append((op, lib, index, row["iterations"], ns))
+        times.setdefault((op, lib), []).append(ns)
+    if expected or not samples:
+        raise ValueError(f"Incomplete lookup measurements in {path}")
+    with (site / "data/dom-lookup.csv").open("w", newline="") as out:
+        writer = csv.writer(out, lineterminator="\n")
+        writer.writerow(("operation", "model", "repetition", "iterations", "cpu_ns"))
+        writer.writerows(samples)
+    body = ""
+    for op, label in operations.items():
+        body += f'<tr><th scope="row">{label}</th>'
+        for lib in models:
+            value = f"{median(times[op, lib]):,.1f}" if (op, lib) in times else "—"
+            body += f"<td>{value}</td>"
+        body += "</tr>\n"
+    return f'''<details class="study" id="dom-lookup"><summary>JSON DOM lookup and aggregation · 2,048 records</summary>
+<p>Median CPU time in nanoseconds for the whole operation across {reps} interleaved repetitions. The 32-query rows use the same sequence of row indices in each run.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="JSON lookup and processing time">
+<table class="input-study"><thead><tr><th scope="col">Operation</th><th scope="col">HOSQ DOM</th><th scope="col">yyjson</th><th scope="col">yyjson + row index</th></tr></thead>
+<tbody>{body}</tbody></table></div>
+<p>HOSQ decodes the row number and follows a fixed <code>payload.count</code> path. yyjson uses JSON Pointer. The indexed variant keeps an extra array of row pointers. Queries on a prepared DOM exclude construction. The final row includes index creation where applicable and excludes destruction.</p>
+<p><a href="data/dom-lookup.csv" download>Download {len(samples)} samples (CSV)</a> · <a href="https://github.com/gen740/hosq-bench/blob/main/dom/main.cc">Lookup code</a></p>
+</details>
+'''
+
+
 def json_dom_peers(report, seeds, reps, site):
     """Only pair new DOM timings after checking the matrix's wire fingerprints."""
     fresh = ("hosq", "yyjson", "simdjson", "simdjson-copy")
@@ -455,7 +516,8 @@ def json_dom_peers(report, seeds, reps, site):
     return times, table
 
 
-def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_table, *, heap=(), paired="", compile_table="", linux=False):
+def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_table, *,
+            heap=(), json_heap=None, paired="", compile_table="", lookup_table="", linux=False):
     times = {}
     for r in rows:
         if r["median_cpu_us"] != "N/A":
@@ -473,6 +535,12 @@ def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_ta
                          for op in ("read", "write"))
         entries[case] = (f'<li><div><strong>{case}</strong><span>{desc}</span><small>JSON · {reference_links(case)}</small></div>'
                        f'<div class="case-links">{routes}</div></li>')
+    heap_commands = ""
+    if heap:
+        command = '\n<span class="fn">python3</span> studies/heap/collect.py build/bench ./build/bench-report'
+        heap_commands = '\n<span class="fn">cmake</span> --build build/bench --target heap' + command
+        if any(row["operation"] == "write-reuse" for row in heap):
+            heap_commands += command + " --reuse-output"
     body = render("index",
         format_count=len(FORMATS),
         case_count=len(CASES),
@@ -482,13 +550,15 @@ def catalog(conditions, seeds, reps, min_time, rows, input_study, peers, peer_ta
         columns='<th scope="col">Read</th><th scope="col">Write</th>' * 3,
         summary=overview(times, peers),
         heap_link='<a href="#heap">Heap allocations</a>' if heap else '',
-        heap_table=heap_report.table(heap, FORMATS),
+        heap_table=heap_report.table(heap, FORMATS) + heap_report.json_table(json_heap),
         paired_link='<a href="#revision">Before &amp; after</a>' if paired else '',
         paired_link_compile='<a href="#compile">Compile time</a>' if compile_table else '',
+        history_link=('<a href="history.html">Revision history</a>'
+                      if not linux and (SITE / "history.html").is_file() else ''),
+        lookup_table=lookup_table,
         paired=paired,
         compile_table=compile_table,
-        heap_commands=('\n<span class="fn">cmake</span> --build build/bench --target heap'
-                       '\n<span class="fn">python3</span> studies/heap/collect.py build/bench ./build/bench-report') if heap else '',
+        heap_commands=heap_commands,
         peer_table=peer_table,
         input_study=input_study,
         dom_utf8=dom_utf8_study(times),
@@ -626,7 +696,7 @@ def example(case):
 {decoded}<p>Full reference JSON · {reference_links(case)}<br>{source}</p>'''
 
 
-def result(case, op, rows, conditions, sizes, *, heap=(), linux=False):
+def result(case, op, rows, conditions, sizes, *, heap=(), json_heap=None, linux=False):
     values = {(r["format"], r["library"]): float(r["median_cpu_us"]) for r in rows
               if r["median_cpu_us"] != "N/A"}
     heading = op.title()
@@ -733,7 +803,8 @@ def result(case, op, rows, conditions, sizes, *, heap=(), linux=False):
         source_path=source_path,
         note=note,
         heap_link='<a href="#heap">Heap allocations</a>' if heap else '',
-        heap_table=heap_report.table(heap, FORMATS, case, op),
+        heap_table=(heap_report.table(heap, FORMATS, case, op)
+                    + (heap_report.json_table(json_heap, case) if op == "read" else "")),
         case_notes=case_notes,
         chart=chart(values, labels),
         example=example(case),
@@ -886,6 +957,7 @@ def publish(report, platform, min_time, site, *, dual, before=None):
         writer.writeheader()
         writer.writerows(rows)
     heap = heap_report.load(report, site, FORMATS, CASES, seeds)
+    json_heap = heap_report.json_probes(report, site, heap)
     paired = (paired_report.publish(before, report, site, FORMATS, CASES, seeds, reps, heap)
               if before else "")
     compile_table = paired_report.compiler(report, site)
@@ -899,11 +971,13 @@ def publish(report, platform, min_time, site, *, dual, before=None):
                 writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
                 writer.writeheader()
                 writer.writerows(part)
-            save(f"{name}.html", result(case, op, part, conditions, sizes, heap=heap, linux=site != SITE))
+            save(f"{name}.html", result(case, op, part, conditions, sizes, heap=heap,
+                                            json_heap=json_heap, linux=site != SITE))
     layouts = json_input_study(raw, seeds, reps, site)
     peers, table = json_dom_peers(report, seeds, reps, site)
-    save("index.html", catalog(conditions, seeds, reps, escape(min_time), rows, layouts, peers, table, heap=heap, paired=paired,
-                                      compile_table=compile_table, linux=site != SITE))
+    save("index.html", catalog(conditions, seeds, reps, escape(min_time), rows, layouts, peers, table,
+                               heap=heap, json_heap=json_heap, paired=paired, compile_table=compile_table,
+                               lookup_table=dom_lookup(report, site), linux=site != SITE))
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 </header>
 <p class="conditions">${conditions} · Fresh timing matrix · JSON JIT off</p>
 <nav class="report-links" aria-label="Benchmark sections">
-<a href="#summary">Read &amp; write summary</a>${heap_link}${paired_link}${paired_link_compile}<a href="#cases">Workloads</a>
+<a href="#summary">Read &amp; write summary</a>${heap_link}${paired_link}${paired_link_compile}${history_link}<a href="#cases">Workloads</a>
 <a href="#studies">Detailed comparisons</a><a href="#method">Method</a><a href="#reproduce">Data &amp; reproduction</a></nav>
 <section id="overview" aria-label="Benchmark comparison" hidden>
 <form id="controls" autocomplete="off">
@@ -48,6 +48,7 @@ ${heap_table}<h2 id="studies">Detailed comparisons</h2>
 ${paired}
 ${compile_table}
 ${peer_table}
+${lookup_table}
 ${input_study}
 ${dom_utf8}
 ${typed_utf8}
@@ -77,7 +78,7 @@ ${writer_utf8}
 <p><a href="data/summary.csv" download>Suite medians (CSV)</a> · <a href="data/samples.csv.gz" download>All samples (CSV.gz)</a></p>
 <h3>Reproduce the run</h3>
 <figure class="listing"><figcaption><span>All formats and input profiles</span><span class="language">Shell</span></figcaption>
-<pre tabindex="0"><code class="language-sh"><span class="fn">./setup.sh</span> suite
+<pre tabindex="0"><code class="language-sh"><span class="fn">./setup.sh</span> <span class="flag">--pinned</span> suite
 <span class="fn">python3</span> tools/report.py build/bench ./build/bench-report \
   <span class="flag">--seeds</span> <span class="num">${seeds}</span> <span class="flag">--repetitions</span> <span class="num">${reps}</span> <span class="flag">--min-time</span>=<span class="num">${min_time}</span>${heap_commands}</code></pre></figure>
 <p>Each sample includes the seed, input fingerprint, iteration count and CPU time. See the <a href="${REPO}/tree/main">benchmark suite</a> for fixtures and implementations.</p>

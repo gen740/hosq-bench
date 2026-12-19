@@ -40,6 +40,30 @@ For the ARM64 and x86-64 switch, generate one complete report per host
 and follow [two-platform publication](../studies/json_dom/README.md#two-platform-publication).
 The selected architecture applies to both operations and all workload pages.
 
+The [revision history](../docs/history.html) keeps earlier paired comparisons
+separate from the latest cross-library run. Regenerating the overview preserves
+that page. Include the measured HOSQ revision in `--platform`. To reproduce
+the pinned build, start with `./setup.sh --pinned suite heap`.
+
+## JSON lookup and memory
+
+The optional lookup report measures access to an existing JSON DOM separately
+from serialization. Run this after the timing suite and before publishing.
+
+```sh
+./setup.sh hosq_bench_dom
+build/bench/hosq_bench_dom --benchmark_repetitions=5 --benchmark_min_time=0.10s \
+  --benchmark_enable_random_interleaving=true --benchmark_out_format=json \
+  --benchmark_out=./build/bench-report/lookup.json
+```
+
+If the report also includes a separate [JSON memory probe](../docs/data/json-heap.csv),
+the publisher checks all five models for every workload and seed. It matches
+the input sizes, HOSQ call counts and requested bytes against the fresh reads in
+`heap.csv`. It reports live bytes at the end of parsing and the high-water mark
+during parsing. The C++ allocation counter below only measures calls and total
+requested bytes.
+
 ## Include heap measurements
 
 After completing the timing run, use the same checkout, build configuration

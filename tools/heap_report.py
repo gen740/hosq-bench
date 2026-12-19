@@ -81,9 +81,16 @@ def table(rows, formats, case=None, op=None):
             samples = [r for r in reuse if r["library"] == model]
             zero = sum(int(r["calls"]) == 0 for r in samples)
             counts.append(f'<strong>{zero:,} of {len(samples):,} {name} reads</strong>')
-        description = ("After <code>reset()</code>, " + " and ".join(counts) +
-                       " needed no new heap allocations. Each row sums one operation per standard "
-                       "workload. Cells show requested bytes and allocation calls with default HOSQ settings.")
+        if repeated and all(int(r["calls"]) == int(r["requested_bytes"]) == 0 for r in reuse + repeated):
+            description = (f'<strong>0 calls and 0 bytes requested across {len(reuse) + len(repeated):,} '
+                           'repeated operations.</strong> We measured '
+                           f'{len(reuse):,} reads after <code>reset()</code> and {len(repeated):,} writes '
+                           'after clearing the output, including both typed documents and the DOM.')
+        else:
+            description = ("After <code>reset()</code>, " + " and ".join(counts) +
+                           " needed no new heap allocations.")
+        description += (" Each row sums one operation per standard workload. Cells show requested bytes "
+                        "and allocation calls with default HOSQ settings.")
         extra = {r["case"] for r in reuse if int(r["calls"])}
         if extra == {"translation-map"} and all(
                 int(r["calls"]) == (r["library"] == "hosq" and r["case"] == "translation-map")
@@ -106,13 +113,88 @@ def table(rows, formats, case=None, op=None):
             if extra == {"flexbuffers"}:
                 note = (" Only FlexBuffers allocated after clearing the output. Its writer can grow "
                         "a stack of pending values and use temporary storage to sort map keys.")
-            details += (f'<p class="matrix-note">After <code>clear()</code>, {" and ".join(counts)} '
-                        'writes made no allocation requests. Each call builds a new writer around '
-                        'the same document and output string. We count any new temporary buffers. '
-                        f'We check that both encodings produce identical bytes.{note}</p>')
+            summary = (f'After <code>clear()</code>, {" and ".join(counts)} writes made no allocation '
+                       'requests. ') if extra else ''
+            details += (f'<p class="matrix-note">{summary}Each repeated write builds a new writer around '
+                        'the same document and cleared output string. We count any new temporary buffers '
+                        f'and check that both encodings produce identical bytes.{note}</p>')
     return f"""<h2 id="heap">HOSQ heap allocations</h2>
 <p>{description}</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Heap allocation requests by format">
 <table class="summary-matrix"><thead><tr><th scope="col" rowspan="2">Format</th>{groups}</tr>
 <tr>{labels}</tr></thead><tbody>{"".join(body)}</tbody></table></div>{details}
 <p>{downloads}</p>"""
+
+
+JSON_MODELS = ("HOSQ typed", "Glaze typed", "HOSQ DOM", "Glaze generic", "yyjson")
+
+
+def json_probes(report, site, rows):
+    """Match the optional live-memory probe to the fresh JSON reads."""
+    source = report / "json-heap.csv"
+    if not source.is_file():
+        return {}
+    names = {"hosq": "HOSQ typed", "hosq-dom": "HOSQ DOM"}
+    reads = {(r["case"], r["seed"], names[r["library"]]): r for r in rows
+             if r["format"] == "json" and r["operation"] == "read-fresh"}
+    if not reads:
+        raise ValueError("JSON memory probes require a matching heap.csv")
+    expected = {(case, seed, model) for case, seed, _ in reads for model in JSON_MODELS}
+    samples = defaultdict(list)
+    with source.open() as stream:
+        for row in csv.DictReader(stream):
+            case, seed, model = row["case"], row["seed"], row["model"]
+            key = case, seed, model
+            if key not in expected:
+                raise ValueError(f"Duplicate or unexpected JSON memory probe {key}")
+            expected.remove(key)
+            if row["input"] != reads[case, seed, "HOSQ typed"]["input_bytes"]:
+                raise ValueError(f"Different JSON input size for {key}")
+            if key in reads and (row["calls"] != reads[key]["calls"] or
+                                 row["requested"] != reads[key]["requested_bytes"]):
+                raise ValueError(f"Allocation counts or bytes differ for {key}")
+            values = tuple(int(row[k]) for k in ("calls", "requested", "retained", "peak"))
+            if values[0] < 0 or not 0 <= values[2] <= values[3] <= values[1]:
+                raise ValueError(f"Invalid JSON allocation statistics for {key}")
+            samples[case, model].append(values)
+    if expected:
+        raise ValueError(f"Missing JSON memory probe {next(iter(expected))}")
+    shutil.copyfile(source, site / "data/json-heap.csv")
+    return {key: tuple(map(median, zip(*values))) for key, values in samples.items()}
+
+
+def json_table(stats, case=None):
+    if not stats:
+        return ""
+    if case:
+        title = "Fresh JSON reads · Compare heap usage with Glaze and yyjson"
+        description = "Median per read across seeds. Sizes are in bytes."
+        units = ""
+    else:
+        title = "JSON reads · Heap allocations and peak memory"
+        description = ("Each row covers one fresh read of each JSON workload. We sum per-workload "
+                       "medians and report the largest median peak. One MB is 1,000,000 bytes.")
+        units = " (MB)"
+    body = []
+    for model in JSON_MODELS:
+        if case:
+            calls, *sizes = stats[case, model]
+            cells = [f"{n:,}" for n in sizes]
+        else:
+            values = [v for (_, name), v in stats.items() if name == model]
+            counts, requested, retained, peaks = zip(*values)
+            calls = sum(counts)
+            cells = [f"{n / 1e6:.2f}" for n in (sum(requested), sum(retained), max(peaks))]
+        data = "".join(f"<td>{value}</td>" for value in cells)
+        body.append(f'<tr><th scope="row">{model}</th><td>{calls:,}</td>{data}</tr>')
+    notes = ('<a href="index.html#json-heap">Measurement method</a> · ' if case else
+             'HOSQ includes the input copy. We count C++ allocations, Glaze map storage and yyjson '
+             'allocator calls separately from timing. Reallocations count the full new request. '
+             'The input supplied by the caller, stack space, allocator rounding and metadata are excluded. ')
+    return f'''<details class="study" id="json-heap"><summary>{title}</summary>
+<p>{description} Retained measures bytes still live when parsing finishes. Peak measures the most live bytes during a read.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Fresh JSON allocations">
+<table class="input-study"><thead><tr><th scope="col">Model</th><th scope="col">Calls</th><th scope="col">Requested{units}</th><th scope="col">Retained{units}</th><th scope="col">Peak{units}</th></tr></thead>
+<tbody>{"".join(body)}</tbody></table></div>
+<p>{notes}<a href="data/json-heap.csv" download>Download JSON heap samples (CSV)</a></p>
+</details>'''
