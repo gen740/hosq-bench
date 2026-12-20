@@ -1,12 +1,12 @@
 import csv
 import json
 import unittest
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import compare
-from fixtures import cases
 
 
 class NativeStudy(unittest.TestCase):
@@ -17,7 +17,11 @@ class NativeStudy(unittest.TestCase):
         self.names = {"flexbuffers/earth-" + n for n in ("typed", "fixed", "vector")}
 
     def test_inputs(self):
-        items = list(cases())
+        items = list(compare.cases())
+        self.assertEqual(
+            Counter(fmt for fmt, _, _ in items),
+            {"bson": 10, "cbor": 34, "json": 12, "msgpack": 19, "toml": 17, "yaml": 15},
+        )
         self.assertEqual(len(items), len({(f, n) for f, n, _ in items}))
         self.assertTrue(all(data for _, _, data in items))
         tags = {

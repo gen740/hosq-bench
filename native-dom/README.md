@@ -6,6 +6,31 @@ sends a different legal representation. These inputs exercise that boundary
 directly. Cases ending in `-tail` place one unusual value after a long,
 ordinary prefix.
 
+## Cases by format
+
+Each directory pairs an input generator with a `read.hh` that registers
+the reader and writer. For example, [CBOR inputs](cbor/fixtures.py) include
+typed arrays that exercise the [CBOR reader](cbor/read.hh). FlexBuffers
+uses the [official builder](flexbuffers/fixtures.cc) and adds a
+[verification benchmark](flexbuffers/read.hh).
+
+| Format | Cases | Inputs worth checking |
+|---|---:|---|
+| [FlexBuffers](flexbuffers/) | 21 | Natural Earth in three layouts, all nine fixed numeric vectors, typed vectors including keys, booleans and legacy strings, indirect numbers and blobs |
+| [CBOR](cbor/) | 34 | All 21 supported RFC 8746 tags, nested typed arrays, half precision, undefined, transparent tags, indefinite arrays and maps, mixed integers and floating-point pairs |
+| [BSON](bson/) | 10 | ObjectId, Decimal128, UTC time, logical timestamp, floating-point pairs and binary subtypes 0, 2 and 4 |
+| [MessagePack](msgpack/) | 19 | All five fixed extension sizes, ext8/16/32, 32/64/96-bit timestamps, mixed integers and floating-point pairs |
+| [JSON](json/) | 12 | String, number, boolean and null roots, escaped text and surrogate pairs |
+| [TOML](toml/) | 17 | Date/time categories, literal and multiline strings, grouped digits, non-decimal integers, tables and arrays of tables |
+| [YAML](yaml/) | 15 | Core tags, flow numbers, implicit pairs, aliases and block strings |
+
+The 128 targeted inputs run by default. `--standard` adds the 98 prepared
+inputs unchanged, including the ordinary FlexBuffers vector encoding.
+Inputs are individual diagnostics. Avoid pooling them into a single score.
+
+[main.cc](main.cc) loads the inputs. All formats share the
+[fresh and reuse loops](benchmark.hh) and the [comparison script](compare.py).
+
 ## Compare two checkouts
 
 Run from the hosq-bench root with Python 3.10+, a C++23 compiler and the
@@ -14,7 +39,7 @@ arguments point to HOSQ checkouts containing `include/hosq`.
 
 ```sh
 ./setup.sh
-python3 studies/native_dom/compare.py \
+python3 native-dom/compare.py \
   --before .deps/src/hosq --after ../hosq \
   --standard --require-zero-reuse --require-flex-win --output build/native-dom
 ```
@@ -32,24 +57,10 @@ HOSQ clone has the base commit.
 ```sh
 mkdir -p build/hosq-before
 git -C ../hosq archive c79f927a2ff952f2bf1ca8ad1428af4c76adb9ed include | tar -x -C build/hosq-before
-python3 studies/native_dom/compare.py \
+python3 native-dom/compare.py \
   --before build/hosq-before --after .deps/src/hosq \
   --standard --require-zero-reuse --require-flex-win --output build/native-dom-61
 ```
-
-| Format | Inputs worth checking |
-|---|---|
-| FlexBuffers | Natural Earth in three layouts, all nine fixed numeric vectors, typed vectors including keys, booleans and legacy strings, indirect numbers and blobs |
-| CBOR | All 21 supported RFC 8746 tags, nested typed arrays, half precision, undefined, transparent tags, indefinite arrays and maps, mixed integers and floating-point pairs |
-| BSON | ObjectId, Decimal128, UTC time, logical timestamp, floating-point pairs and binary subtypes 0, 2 and 4 |
-| MessagePack | All five fixed extension sizes, ext8/16/32, 32/64/96-bit timestamps, mixed integers and floating-point pairs |
-| JSON | String, number, boolean and null roots, escaped text and surrogate pairs |
-| TOML | Date/time categories, literal and multiline strings, grouped digits, non-decimal integers, tables and arrays of tables |
-| YAML | Core tags, flow numbers, implicit pairs, aliases and block strings |
-
-The 128 targeted inputs run by default. `--standard` adds the 98 prepared
-inputs unchanged, including the ordinary FlexBuffers vector encoding.
-Inputs are individual diagnostics. Avoid pooling them into a single score.
 
 ## Read the results
 
@@ -61,7 +72,7 @@ Inputs are individual diagnostics. Avoid pooling them into a single score.
 - Fresh reads include construction, `assign`, parsing and destruction. Reuse
   starts with a warmed document and includes `reset`, `assign` and parsing.
   The allocation counters measure one separate read of each kind using
-  [the shared C++ allocation counter](../heap/counter.cc).
+  [the shared C++ allocation counter](../studies/heap/counter.cc).
 - Each process retains raw Google Benchmark JSON, a log and a check CSV.
   Checks compare wire size, input and re-encoded output fingerprints across
   revisions and across fresh and reused reads. The script fails on missing

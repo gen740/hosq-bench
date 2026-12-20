@@ -10,12 +10,19 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from runpy import run_path
 from statistics import median
 
-from fixtures import cases
-
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parent
+
+
+def cases():
+    # Load by path so the json directory never shadows Python's json module.
+    for fmt in ("bson", "cbor", "json", "msgpack", "toml", "yaml"):
+        generate = run_path(str(HERE / fmt / "fixtures.py"))["cases"]
+        for name, wire in generate():
+            yield fmt, name, wire
 
 
 def compile_programs(args):
@@ -30,7 +37,7 @@ def compile_programs(args):
         deps / "src/flatbuffers/include",
     ]
     heap = ROOT / "studies/heap"
-    commands = [[*common, HERE / "flex.cc", "-o", args.output / "flex"]]
+    commands = [[*common, HERE / "flexbuffers/fixtures.cc", "-o", args.output / "flex"]]
     for label in ("before", "after"):
         checkout = getattr(args, label)
         commands.append(
@@ -44,7 +51,7 @@ def compile_programs(args):
                 heap,
                 "-isystem",
                 deps / "install/include",
-                HERE / "read.cc",
+                HERE / "main.cc",
                 heap / "counter.cc",
                 deps / "install/lib/libbenchmark.a",
                 "-pthread",
