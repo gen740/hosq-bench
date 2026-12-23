@@ -101,5 +101,6 @@ sources for all seven formats. See the linked section for licenses and transform
 
 - [Median times](docs/data/summary.csv)
 - [Run the suite, compare validation policies and publish results](tools/README.md)
+- [Compare native DOM reads and allocations by format](native-dom/)
 - [Measure lookup and aggregation on an existing DOM](dom/)
 - [Field selection, parser reuse, JIT, compile time and revision comparisons](studies/README.md)

@@ -7,6 +7,7 @@
 | Original, ordered and shuffled keys across seven formats | [Key order](../support/README.md#key-order) |
 | Twitter, irregular trees, JIT and parser reuse | [JSON DOM](json_dom/README.md) |
 | Fresh and reused documents across seven formats | [Document](document/README.md) |
+| Native wire types, late fallback and heap regressions | [Native DOM reads](../native-dom/) |
 | Compile time and compiler memory use | [Schema compilation](compile_time/README.md) |
 | Performance changes between revisions | [Local comparisons](performance/README.md) |
 
